@@ -667,7 +667,7 @@ Opaque/Alpha/AlphaOneSided 沿用原来的原版材质与持久 GPU 网格。Ble
 
 蓝图覆盖范围内的空气格不进入上述数组；真实世界主方块层存在非空气方块时，以局部坐标稀疏记录为 `Extra`（多余方块），使用品红色 `#FF4CE6`。计数覆盖完整结构，纠错网格只保存并绘制当前显示范围。真实世界只有液体层时默认忽略，与 Litematica 的默认语义一致。`.litematic` 保留各 Region 的覆盖盒，Region 之间的空隙不属于蓝图，禁止误报为多余方块。
 
-判定顺序：空气 → 类型名 → 完整 `Block` 相等 → 状态错误。这个顺序不能交换，否则空气可能被算成普通类型错误，方向错误也可能被吞掉。
+判定顺序：空气/可替换液体 → 类型名 → 完整 `Block` 相等 → 状态错误。蓝图主体为非液体、真实主方块层为水或其他液体时，主体按 `Missing` 处理，使旧范围放置能替换液体或形成含水方块；液体副层仍独立校验，纯液体蓝图及多余方块规则不变。这个顺序不能交换，否则空气可能被算成普通类型错误，方向错误也可能被吞掉。
 
 脚手架纠错精确限定 `minecraft:scaffolding`。现有 Chunker 映射将 Java 的 `bottom` 转为 Bedrock 的 `stability_check`，但后者表示原生稳定性检查标记，不能直接作为放置朝向比较。只用 `VanillaStates::StabilityCheckBit()` 读取真实标记，通过不可变 `Block::setState()` 对齐后比较完整排列；`stability` 支撑距离及其他状态仍严格比较，液体层继续独立校验。该规则由 `.mcstructure` 和 `.litematic` 共用，不修改原始状态、转换表、渲染或材料统计，也不调用会写世界的 `ScaffoldingBlock::_updateBlockStability()`。字段含义见 [官方内建状态说明](https://github.com/MicrosoftDocs/minecraft-creator/blob/main/creator/Reference/Content/BlockReference/Examples/IntrinsicBlockStatesList.md)。
 

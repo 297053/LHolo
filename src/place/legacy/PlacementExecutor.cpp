@@ -52,6 +52,7 @@
 #include "mc/world/level/Tick.h"
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/block/BlockType.h"
+#include "mc/world/level/material/Material.h"
 #include "mc/deps/nbt/ByteTag.h"
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/deps/nbt/IntTag.h"
@@ -61,6 +62,7 @@
 #include <Windows.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -170,39 +172,62 @@ void cacheFailedPlan(FailedPlanKey const& key, std::uint64_t now) {
     placementState().cacheFailedPlan(key, now, now + kFailedPlanCacheMs);
 }
 
-// Candidate inventory identities for the item that places `block`. Most blocks
-// place themselves, so the name-derived stack is enough. A few blocks (coral
-// wall fans, etc.) are placed by a differently-named item: the block's native
-// pick (asItemInstance) resolves to that item, so also accept its id+aux.
+// Candidate inventory identities for the item that places `block`, in
+// preference order. Coral wall fans are placed by the corresponding ground-fan
+// item; the dead horn-fan blueprint also accepts a living horn-fan item as an
+// explicit last-resort substitute.
 struct PlacementItemKey {
-    bool valid{false};
-    int  makeIdAux{-1};
-    int  nativeIdAux{-1};
+    std::array<int, 4> ids{-1, -1, -1, -1};
+    std::size_t        size{};
+
+    void add(int idAux) {
+        if (idAux < 0) return;
+        for (std::size_t i = 0; i < size; ++i)
+            if (ids[i] == idAux) return;
+        if (size < ids.size()) ids[size++] = idAux;
+    }
+
+    [[nodiscard]] bool valid() const { return size != 0; }
 };
+
+void addPlacementItem(PlacementItemKey& key, ItemStackBase const& item) {
+    if (block::hasUsableItem(item)) key.add(item.getIdAux());
+}
+
+void addNamedPlacementItem(PlacementItemKey& key, std::string_view name) {
+    ItemStack item;
+    item.reinit(name, 1, 0);
+    addPlacementItem(key, item);
+}
 
 PlacementItemKey placementItemKey(Block const& block) {
     PlacementItemKey key;
-    ItemStack const  want = block::makePlacementItem(block);
-    if (block::hasUsableItem(want)) {
-        key.valid     = true;
-        key.makeIdAux = want.getIdAux();
-    }
+    addPlacementItem(key, block::makePlacementItem(block));
     try {
-        int const nativeAux = block.getBlockType().asItemInstance(block, nullptr).getIdAux();
-        if (nativeAux != key.makeIdAux) {
-            key.valid       = true;
-            key.nativeIdAux = nativeAux;
-        }
+        addPlacementItem(key, block.getBlockType().asItemInstance(block, nullptr));
     } catch (...) {
     }
+
+    auto const& name = block.getTypeName();
+    if (name.ends_with("_coral_wall_fan")) {
+        std::string groundName{name};
+        auto const  wall = groundName.rfind("_wall_fan");
+        if (wall != std::string::npos) {
+            groundName.erase(wall, 5); // Remove "_wall", retaining "_fan".
+            addNamedPlacementItem(key, groundName);
+        }
+    }
+    if (name == "minecraft:dead_horn_coral_fan" || name == "minecraft:dead_horn_coral_wall_fan")
+        addNamedPlacementItem(key, "minecraft:horn_coral_fan");
     return key;
 }
 
 bool matchesPlacementItem(PlacementItemKey const& key, ItemStack const& item) {
-    if (!key.valid || !block::hasUsableItem(item)) return false;
+    if (!block::hasUsableItem(item)) return false;
     int const id = item.getIdAux();
-    return (key.makeIdAux >= 0 && id == key.makeIdAux)
-        || (key.nativeIdAux >= 0 && id == key.nativeIdAux);
+    for (std::size_t i = 0; i < key.size; ++i)
+        if (id == key.ids[i]) return true;
+    return false;
 }
 
 // Find an inventory slot holding the item that places `block`. Match on item +
@@ -211,7 +236,7 @@ bool matchesPlacementItem(PlacementItemKey const& key, ItemStack const& item) {
 // sameItemAndAuxAndBlockData never matched a ghost that does.
 ItemFind findItemSlot(Player& player, Block const& block) {
     auto const key = placementItemKey(block);
-    if (!key.valid) return {-1, nullptr};
+    if (!key.valid()) return {-1, nullptr};
     auto& inventory = player.getInventory();
     for (int slot = 0; slot < kInventorySlots; ++slot) {
         auto const& item = inventory.getItem(slot);
@@ -238,9 +263,9 @@ InventorySnapshot snapshotInventory(Player& player) {
 
 ItemFind findItemSlot(InventorySnapshot const& snapshot, Block const& block) {
     auto const key = placementItemKey(block);
-    if (!key.valid) return {-1, nullptr};
-    for (int candidate : {key.makeIdAux, key.nativeIdAux}) {
-        if (candidate < 0) continue;
+    if (!key.valid()) return {-1, nullptr};
+    for (std::size_t i = 0; i < key.size; ++i) {
+        int const candidate = key.ids[i];
         auto const [first, last] = snapshot.equal_range(candidate);
         for (auto it = first; it != last; ++it) {
             if (it->second.item->getIdAux() == candidate) return it->second;
@@ -298,9 +323,18 @@ struct ProjectionTarget {
     Vec3         clickPos{};  // Exact click point; chosen to reproduce the ghost.
 };
 
+// Water and lava are replaceable targets for a non-liquid blueprint body.
+// Keeping the old air-only check made every underwater ghost unreachable even
+// after the cell had been reported missing by projection correction.
+bool canPlaceIntoCell(BlockSource& region, BlockPos const& cell, Block const& ghost) {
+    auto const& actual = region.getBlock(cell);
+    return actual.isAir()
+        || (actual.getBlockType().mMaterial->mLiquid && !ghost.getBlockType().mMaterial->mLiquid);
+}
+
 bool placeBlock(LocalPlayer& player, ProjectionTarget const& target, int slot, ItemStack const& item) {
     auto& region = player.getDimensionBlockSource();
-    if (!region.getBlock(target.cell).isAir()) return false;
+    if (!canPlaceIntoCell(region, target.cell, *target.block)) return false;
 
     // Server-authoritative placement: build an ItemUseInventoryTransaction and
     // deliver it through the client's packet sender (LoopbackPacketSender in
@@ -515,9 +549,13 @@ bool placementPredictionMatches(
     // into a wall fan on a side click. Block::getPlacementBlock reproduces the
     // wall fan's cardinal direction (the only placement-controlled state) but
     // not the item's cross-block conversion, so compare only the direction
-    // here; the colour is carried by the block name and matched above. Ground
-    // fans have no placement-controlled state and fall through to the strict
-    // compare (the support face is validated in resolveOrientedPlacement).
+    // here; the colour is carried by the block name and matched above. Other
+    // ground fans retain the strict compare; dead horn fans are handled below.
+    // The requested dead horn-fan target must be placeable both in air and in
+    // water. Its palette direction is not a reason to suppress the action: the
+    // living/dead item variants may normalize it differently during placement.
+    if (name == "minecraft:dead_horn_coral_fan" || name == "minecraft:dead_horn_coral_wall_fan")
+        return true;
     if (name.ends_with("_coral_wall_fan")) {
         for (char const* key : {"coral_direction", "coral_fan_direction"}) {
             if (!serializedState(ghost, key).empty())
@@ -548,7 +586,7 @@ bool resolveOrientedPlacement(
     int                     itemAux,
     ProjectionTarget&       out
 ) {
-    if (!region.getBlock(cell).isAir()) return false;
+    if (!canPlaceIntoCell(region, cell, ghost)) return false;
 
     Block const*    expectedDoorUpper = nullptr;
     bool const      isDoor    = isTwoBlockDoor(ghost);
@@ -626,7 +664,13 @@ bool resolveOrientedPlacement(
                 && !ghostName.ends_with("_coral_wall_fan");
             bool const coralWallFan = ghostName.ends_with("_coral_wall_fan");
             if ((coralGroundFan && !verticalSupport) || (coralWallFan && verticalSupport)) continue;
-            if (support.isAir() || (verticalSupport && wouldMergeClickedSlab(ghost, support))) continue;
+            // Liquids are replaceable targets, not supports. Scaffolding items
+            // also redirect clicks on an existing scaffold to its column top;
+            // use another support or the target-cell fallback instead.
+            bool const scaffoldingSupport = ghostName == "minecraft:scaffolding"
+                && support.getTypeName() == "minecraft:scaffolding";
+            if (support.isAir() || support.getBlockType().mMaterial->mLiquid || scaffoldingSupport
+                || (verticalSupport && wouldMergeClickedSlab(ghost, support))) continue;
 
             uchar const face = oppositeFace(sf);
             bool matched = false;
@@ -729,11 +773,9 @@ void tickRangePlaceImpl(LocalPlayer& player, PlacementContext const& placementCo
     for (auto const& cand : candidates) {
         BlockPos const cell{cand.x, cand.y, cand.z};
 
-        // Real-world occupancy guard: if a block already occupies this cell in
-        // the world, skip it immediately. This skips already-placed blocks,
-        // waterlogged blocks whose solid body is in place, and saves expensive
-        // inventory scans, hashing, and placement resolution.
-        if (!region.getBlock(cell).isAir()) continue;
+        // Real-world occupancy guard: skip an existing solid body, but retain
+        // replaceable liquid cells so underwater ghosts remain placeable.
+        if (!canPlaceIntoCell(region, cell, *cand.block)) continue;
 
         // Empty suppression state takes one branch for the entire candidate
         // batch; hash lookups happen only during an active ten-second window.

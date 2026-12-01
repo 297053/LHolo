@@ -31,6 +31,7 @@
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/block/BlockType.h"
+#include "mc/world/level/material/Material.h"
 #include "mc/world/level/block/actor/BlockActorType.h"
 #include "mc/world/level/levelgen/structure/LegacyStructureSettings.h"
 
@@ -139,7 +140,11 @@ CorrectionProgressChanges updateCorrectionTracker(ProjectionState& state, BlockS
                 && block::sameLiquid(*expectedLiquid, actualLiquid)) {
                 return BlockUtils::isLiquidSource(actualLiquid) ? CorrectionState::Correct : CorrectionState::Missing;
             }
-            auto const bodyMissing = expected && actual.isAir();
+            // A replaceable liquid must not hide a missing non-liquid body.
+            // Treat it like air so legacy range placement receives the cell and
+            // can replace/waterlog it instead of skipping it as WrongType.
+            auto const bodyMissing = expected && (actual.isAir()
+                || (!expected->getBlockType().mMaterial->mLiquid && actual.getBlockType().mMaterial->mLiquid));
             auto const liquidMissing = expectedLiquid && actualLiquid.isAir();
             auto const bodyTypeWrong =
                 expected && !actual.isAir() &&
