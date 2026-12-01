@@ -27,7 +27,7 @@ export function useExperimentalSettings(settings: SettingsControls) {
     if (pendingConsentFeature && settings.canCommand)
       settings.command('consent', undefined, pendingConsentFeature === 'view' ? 0 : modeNumbers[pendingConsentFeature]);
   };
-  const maximum = (field: string) => field === 'placementRadius' ? 5 : field === 'localPlacementRadius' ? 64 : 60;
+  const maximum = (field: string) => field === 'placementRadius' ? 10 : field === 'localPlacementRadius' ? 64 : 60;
   const minimum = (field: string) => field === 'autoPlacementCooldown' ? 0 : 1;
   const edit = (field: RangeField, value: string) => {
     setText(previous => ({...previous, [field]: value}));

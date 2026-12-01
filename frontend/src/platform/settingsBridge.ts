@@ -29,7 +29,7 @@ export function parseSettings(payload: string): SettingsState {
   const boolFields = ['writeHudEnabled', 'localPlacementLiquidsDisabled', 'localShulkerRestock', 'localCreativeRestock', 'localCreativeRestockOverwrite', 'hudEnabled', 'hudShowFileName', 'hudShowLayer', 'hudShowOverallProgress', 'hudShowProgress',
     'hudShowProjectedBlockName', 'hudShowWrongState', 'hudShowWrongType', 'hudShowExtraBlocks', 'materialHudEnabled', 'materialHudStackConversion', 'altWheelOffsetEnabled'];
   if (!v || !boolFields.every(k => typeof v[k] === 'boolean') || !integer(v.hudPosition, 0, 3)
-    || !integer(v.materialHudMaxItems, 1, 50) || !integer(v.materialHudPosition, 0, 3) || !integer(v.placementRadius, 1, 5)
+    || !integer(v.materialHudMaxItems, 1, 50) || !integer(v.materialHudPosition, 0, 3) || !integer(v.placementRadius, 1, 10)
     || !integer(v.localPlacementRadius, 1, 64)
     || !integer(v.autoPlacementCooldown, 0, 60) || !integer(v.activeMode, 0, 7) || typeof v.language !== 'string'
     || !integer(v.uiScalePercent, 50, 200)

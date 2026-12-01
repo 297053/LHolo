@@ -131,7 +131,7 @@ LocalPlacementMode getLocalPlacementMode() { return local::mode(); }
 bool localRangeAvailable() { return local::available(); }
 
 void setPlacementRadius(int radius) {
-    placementState().setRadius(std::clamp(radius, 1, 5));
+    placementState().setRadius(std::clamp(radius, 1, 10));
 }
 
 int getPlacementRadius() {

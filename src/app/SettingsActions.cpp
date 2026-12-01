@@ -111,7 +111,7 @@ bool validSettingsIntent(SettingsIntent const& i) {
         case F::HudPosition: case F::MaterialHudPosition: return integer(0, 3);
         case F::Mode: return integer(0, 7);
         case F::MaterialHudMaxItems: return integer(settings::kMinMaterialHudItems, settings::kMaxMaterialHudItems);
-        case F::Radius: return integer(1, 5);
+        case F::Radius: return integer(1, 10);
         case F::LocalRadius: return integer(1, 64);
         case F::Cooldown: return integer(0, 60);
         case F::UiScalePercent: return integer(50, 200);

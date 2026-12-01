@@ -268,7 +268,7 @@
   "hint.modeEnabled": "%s已临时开启",
   "hint.assistedDisabledByConsent": "辅助放置未开启（需先同意实验性功能声明）",
   "hint.assistedDisabled": "辅助放置未开启",
-  "label.placementRadius": "放置半径（范围 1～5）",
+  "label.placementRadius": "放置半径（范围 1～10）",
   "label.localPlacementRadius": "放置半径（范围 1～64）",
   "label.autoPlacementCooldown": "投影方块被破坏自动放置冷却时长（范围 0～60 秒）",
   "section.interfaceSettings": "界面设置",

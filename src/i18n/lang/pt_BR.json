@@ -268,7 +268,7 @@
   "hint.modeEnabled": "%s está ativado para esta sessão",
   "hint.assistedDisabledByConsent": "Colocação assistida desativada (aceite o aviso de recursos experimentais primeiro)",
   "hint.assistedDisabled": "Colocação assistida desativada",
-  "label.placementRadius": "Raio de colocação (1-5)",
+  "label.placementRadius": "Raio de colocação (1-10)",
   "label.localPlacementRadius": "Raio de colocação (1-64)",
   "label.autoPlacementCooldown": "Tempo de recarga após quebrar um bloco projetado (0-60 s)",
   "section.interfaceSettings": "Configurações de interface",
