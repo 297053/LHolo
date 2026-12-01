@@ -170,17 +170,52 @@ void cacheFailedPlan(FailedPlanKey const& key, std::uint64_t now) {
     placementState().cacheFailedPlan(key, now, now + kFailedPlanCacheMs);
 }
 
+// Candidate inventory identities for the item that places `block`. Most blocks
+// place themselves, so the name-derived stack is enough. A few blocks (coral
+// wall fans, etc.) are placed by a differently-named item: the block's native
+// pick (asItemInstance) resolves to that item, so also accept its id+aux.
+struct PlacementItemKey {
+    bool valid{false};
+    int  makeIdAux{-1};
+    int  nativeIdAux{-1};
+};
+
+PlacementItemKey placementItemKey(Block const& block) {
+    PlacementItemKey key;
+    ItemStack const  want = block::makePlacementItem(block);
+    if (block::hasUsableItem(want)) {
+        key.valid     = true;
+        key.makeIdAux = want.getIdAux();
+    }
+    try {
+        int const nativeAux = block.getBlockType().asItemInstance(block, nullptr).getIdAux();
+        if (nativeAux != key.makeIdAux) {
+            key.valid       = true;
+            key.nativeIdAux = nativeAux;
+        }
+    } catch (...) {
+    }
+    return key;
+}
+
+bool matchesPlacementItem(PlacementItemKey const& key, ItemStack const& item) {
+    if (!key.valid || !block::hasUsableItem(item)) return false;
+    int const id = item.getIdAux();
+    return (key.makeIdAux >= 0 && id == key.makeIdAux)
+        || (key.nativeIdAux >= 0 && id == key.nativeIdAux);
+}
+
 // Find an inventory slot holding the item that places `block`. Match on item +
 // aux only (ignoring block/placement data): a plain inventory comparator or
 // redstone item carries no placement state, so the stricter
 // sameItemAndAuxAndBlockData never matched a ghost that does.
 ItemFind findItemSlot(Player& player, Block const& block) {
-    ItemStack const want = block::makePlacementItem(block);
-    if (!block::hasUsableItem(want)) return {-1, nullptr};
+    auto const key = placementItemKey(block);
+    if (!key.valid) return {-1, nullptr};
     auto& inventory = player.getInventory();
     for (int slot = 0; slot < kInventorySlots; ++slot) {
         auto const& item = inventory.getItem(slot);
-        if (block::hasUsableItem(item) && item.getIdAux() == want.getIdAux()) return {slot, &item};
+        if (matchesPlacementItem(key, item)) return {slot, &item};
     }
     return {-1, nullptr};
 }
@@ -202,11 +237,14 @@ InventorySnapshot snapshotInventory(Player& player) {
 }
 
 ItemFind findItemSlot(InventorySnapshot const& snapshot, Block const& block) {
-    ItemStack const want = block::makePlacementItem(block);
-    if (!block::hasUsableItem(want)) return {-1, nullptr};
-    auto const [first, last] = snapshot.equal_range(want.getIdAux());
-    for (auto it = first; it != last; ++it) {
-        if (it->second.item->getIdAux() == want.getIdAux()) return it->second;
+    auto const key = placementItemKey(block);
+    if (!key.valid) return {-1, nullptr};
+    for (int candidate : {key.makeIdAux, key.nativeIdAux}) {
+        if (candidate < 0) continue;
+        auto const [first, last] = snapshot.equal_range(candidate);
+        for (auto it = first; it != last; ++it) {
+            if (it->second.item->getIdAux() == candidate) return it->second;
+        }
     }
     return {-1, nullptr};
 }
@@ -473,6 +511,26 @@ bool placementPredictionMatches(
             return sameSerializedState(predicted, ghost, "minecraft:cardinal_direction");
         return true;
     }
+    // Coral fans are placed by CoralFanBlockItem, which converts a ground fan
+    // into a wall fan on a side click. Block::getPlacementBlock reproduces the
+    // wall fan's cardinal direction (the only placement-controlled state) but
+    // not the item's cross-block conversion, so compare only the direction
+    // here; the colour is carried by the block name and matched above. Ground
+    // fans have no placement-controlled state and fall through to the strict
+    // compare (the support face is validated in resolveOrientedPlacement).
+    if (name.ends_with("_coral_wall_fan")) {
+        for (char const* key : {"coral_direction", "coral_fan_direction"}) {
+            if (!serializedState(ghost, key).empty())
+                return sameSerializedState(predicted, ghost, key);
+        }
+        return predicted == ghost;
+    }
+    // Scaffolding derives `distance` and the stability/bottom flag entirely from
+    // its neighbours at placement time. The prediction therefore reflects the
+    // half-built world around the target cell, not the finished projection; the
+    // server recomputes them identically and neighbour updates converge the
+    // column. Accept on block identity, like walls and fences.
+    if (name == "minecraft:scaffolding") return true;
     // Bedrock owns neighbour-derived placement-state tolerance (walls, fences,
     // panes, bars and future equivalents). Keep specialized player-controlled
     // states above strict, then defer all remaining exceptions to the official
@@ -492,8 +550,9 @@ bool resolveOrientedPlacement(
 ) {
     if (!region.getBlock(cell).isAir()) return false;
 
-    Block const* expectedDoorUpper = nullptr;
-    bool const   isDoor = isTwoBlockDoor(ghost);
+    Block const*    expectedDoorUpper = nullptr;
+    bool const      isDoor    = isTwoBlockDoor(ghost);
+    auto const&     ghostName = ghost.getTypeName();
 
     if (isDoor) {
         // The upper projected half is never an independent placement target.
@@ -557,6 +616,16 @@ bool resolveOrientedPlacement(
             // target cell, so a slab-next-to-slab must not skip it.
             bool const verticalSupport = sf == static_cast<uchar>(Facing::Name::Down)
                 || sf == static_cast<uchar>(Facing::Name::Up);
+            // CoralFanBlockItem converts a ground fan into a wall fan on a side
+            // click (and only a vertical click yields a ground fan);
+            // Block::getPlacementBlock does not perform that conversion, so a
+            // support face that the item would turn into the other variant must
+            // be rejected before prediction — otherwise a side support could
+            // satisfy a ground-fan ghost and place a wall fan (or vice versa).
+            bool const coralGroundFan = ghostName.ends_with("_coral_fan")
+                && !ghostName.ends_with("_coral_wall_fan");
+            bool const coralWallFan = ghostName.ends_with("_coral_wall_fan");
+            if ((coralGroundFan && !verticalSupport) || (coralWallFan && verticalSupport)) continue;
             if (support.isAir() || (verticalSupport && wouldMergeClickedSlab(ghost, support))) continue;
 
             uchar const face = oppositeFace(sf);
