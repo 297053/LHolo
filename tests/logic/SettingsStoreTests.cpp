@@ -31,7 +31,8 @@ int runSettingsStoreTests() {
     saveSettingsFile(path, defaults);
     auto canonical = contents(path);
     auto json = Json::parse(canonical);
-    check(json.at("version") == kSettingsVersion && json.size() == 5 && !json.contains("placement"), "session placement settings are omitted");
+    check(json.at("version") == kSettingsVersion && json.size() == 6 && !json.contains("placement"), "session placement settings are omitted");
+    check(json["assists"]["speed4x"] == true && json["assists"]["autoTool"] == false, "assists group carries mining defaults");
     check(json.at("input").at("hotkeys").at("openMenu") == "Alt+M", "readable default shortcut");
     check(json["input"]["hotkeys"]["materialHudPreviousPage"].is_null()
         && json["input"]["hotkeys"]["materialHudNextPage"].is_null(), "paging remains unbound by default");
@@ -149,7 +150,7 @@ int runSettingsStoreTests() {
     check(contents(backup) == legacy, "migration keeps an exact one-time legacy backup");
     check(loadSettingsFile(path, loaded) && loaded == migrated, "migration reopens without changing live preferences");
     json = Json::parse(contents(path));
-    check(json.size() == 5 && !json.contains("experimentalConsent") && !json.contains("autoPlacementBreakCooldownSeconds")
+    check(json.size() == 6 && !json.contains("experimentalConsent") && !json.contains("autoPlacementBreakCooldownSeconds")
         && !json.contains("hasSavedProjection") && !json.contains("uiScale")
         && !json.contains("lastStructurePath") && !json.contains("opacity") && !json.contains("toggleManualHotkey"),
         "retired settings disappear from the canonical file");
