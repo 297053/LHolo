@@ -5,6 +5,9 @@
 #include "structure/StructureUiState.h"
 #include "place/PlaceHelper.h"
 #include "place/PlacementState.h"
+#include "inventory/HandRestock.h"
+#include "mining/MiningHelper.h"
+#include "mining/MiningSession.h"
 #include "i18n/Translator.h"
 #include "nlohmann/json.hpp"
 #include <Windows.h>
@@ -65,6 +68,29 @@ LiquidFillMode getLiquidFillMode() {
     }
 }
 }
+
+// Mining assists keep the real MiningSession, but the free-function facade lives
+// in MiningHelper.cpp, which installs GameMode hooks and is excluded from this
+// target. Mirror it here so SettingsActions links without the hook layer.
+namespace lholo::mining {
+void setNoBreakDelay(bool v) { detail::MiningSession::getInstance().setNoBreakDelay(v); }
+bool isNoBreakDelay() { return detail::MiningSession::getInstance().noBreakDelay(); }
+void setMiningSpeed(int v) { detail::MiningSession::getInstance().setMiningSpeed(v); }
+int getMiningSpeed() { return detail::MiningSession::getInstance().miningSpeed(); }
+void setAutoTool(bool v) { detail::MiningSession::getInstance().setAutoTool(v); }
+bool isAutoTool() { return detail::MiningSession::getInstance().autoTool(); }
+} // namespace lholo::mining
+
+// Hand restock state is a plain toggle in the mod; the test target only needs
+// the same signature so SettingsActions can round-trip the field.
+namespace lholo::inventory {
+static bool restockEnabled{};
+static int restockThreshold{6};
+void setHandRestock(bool v) { restockEnabled = v; }
+bool isHandRestock() { return restockEnabled; }
+void setRestockThreshold(int v) { restockThreshold = v; }
+int getRestockThreshold() { return restockThreshold; }
+} // namespace lholo::inventory
 int runSettingsActionsTests() {
     using namespace lholo;
     using namespace app;
