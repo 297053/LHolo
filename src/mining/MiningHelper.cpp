@@ -56,7 +56,9 @@ void applyAutoToolStart(BlockPos const& pos) {
     std::array<float, detail::kHotbarSlots> speeds{};
     auto& inventory = player->getInventory();
     for (int slot = 0; slot < detail::kHotbarSlots; ++slot) {
-        speeds[slot] = inventory.getItem(slot).getDestroySpeed(block);
+        // Block::getDestroySpeed is the real MCAPI import; ItemStack's overload
+        // is MCNAPI and is not exported by bedrock_runtime_api.lib.
+        speeds[slot] = block.getDestroySpeed(inventory.getItem(slot));
     }
     int const current = player->getSelectedItemSlot();
     int const best    = detail::pickBestToolSlot(speeds, current);
