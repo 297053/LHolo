@@ -111,6 +111,20 @@ function LegacyPlacement({ labels, experimental, worldAvailable }: ExperimentalP
       <div className="lholo-muted">{labels['hint.rangePrecisePlace']}</div>
     </LHoloSectionGroup>
 
+    <LHoloSectionGroup title={labels['section.miningAssists']}>
+      <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.miningNoBreakDelay']}
+        value={experimental.miningNoBreakDelay} onChange={experimental.setMiningNoBreakDelay} />
+      <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.miningSpeed4x']}
+        value={experimental.miningSpeed4x} onChange={experimental.setMiningSpeed4x} />
+      <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.miningAutoTool']}
+        value={experimental.miningAutoTool} onChange={experimental.setMiningAutoTool} />
+      <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.handRestock']}
+        value={experimental.handRestock} onChange={experimental.setHandRestock} />
+      <div className="lholo-muted">{labels['hint.miningSpeed4x']}</div>
+      <div className="lholo-muted">{labels['hint.miningAutoTool']}</div>
+      <div className="lholo-muted">{labels['hint.handRestock']}</div>
+    </LHoloSectionGroup>
+
     {experimental.activeMode ? (
       <div className="lholo-status">
         {labels['hint.modeEnabled'].replace('%s', labels[modeKeyById[experimental.activeMode]])}

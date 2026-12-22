@@ -6,6 +6,7 @@ export interface SettingsValues {
   hudShowWrongState: boolean; hudShowWrongType: boolean; hudShowExtraBlocks: boolean;
   materialHudEnabled: boolean; materialHudStackConversion: boolean; materialHudMaxItems: number; materialHudPosition: number; altWheelOffsetEnabled: boolean;
   placementRadius: number; localPlacementRadius: number; localPlacementLiquidsDisabled: boolean; localShulkerRestock: boolean; localCreativeRestock: boolean; localCreativeRestockOverwrite: boolean; autoPlacementCooldown: number; activeMode: number; language: string; uiScalePercent: number; pauseMenuButtonLocked: boolean; pauseMenuButtonEnabled: boolean; rangeDestroyStepMultiplier: number; fillLockBlock: boolean; fillWithDestroy: boolean; rangePrecisePlace: boolean;
+  miningNoBreakDelay: boolean; miningSpeed4x: boolean; miningAutoTool: boolean; handRestock: boolean;
 }
 export type SettingsField = keyof SettingsValues;
 export interface SettingsHotkey {slot: number; labelKey: string; groupKey: string; key: number; modifiers: number; capturing: boolean; display: string}
@@ -29,7 +30,7 @@ export function parseSettings(payload: string): SettingsState {
   const stepMultiplier = (n: unknown) => n === 1 || n === 2 || n === 4 || n === 8 || n === 16 || n === 32;
   const id = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
   const boolFields = ['pauseMenuButtonEnabled', 'pauseMenuButtonLocked', 'writeHudEnabled', 'captureHudEnabled', 'localPlacementLiquidsDisabled', 'localShulkerRestock', 'localCreativeRestock', 'localCreativeRestockOverwrite', 'hudEnabled', 'hudShowFileName', 'hudShowLayer', 'hudShowOverallProgress', 'hudShowProgress',
-    'hudShowProjectedBlockName', 'hudShowWrongState', 'hudShowWrongType', 'hudShowExtraBlocks', 'materialHudEnabled', 'materialHudStackConversion', 'altWheelOffsetEnabled', 'fillLockBlock', 'fillWithDestroy', 'rangePrecisePlace'];
+    'hudShowProjectedBlockName', 'hudShowWrongState', 'hudShowWrongType', 'hudShowExtraBlocks', 'materialHudEnabled', 'materialHudStackConversion', 'altWheelOffsetEnabled', 'fillLockBlock', 'fillWithDestroy', 'rangePrecisePlace', 'miningNoBreakDelay', 'miningSpeed4x', 'miningAutoTool', 'handRestock'];
   // The native side owns this value; normalize an unexpected one instead of
   // rejecting the whole snapshot, which would leave every settings panel disabled.
   if (v && !stepMultiplier(v.rangeDestroyStepMultiplier)) v.rangeDestroyStepMultiplier = 2;

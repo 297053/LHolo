@@ -42,6 +42,15 @@ struct Settings {
     int writeHudPosition{kTopCenterHudPosition};
     bool captureHudEnabled{true};
     int captureHudPosition{kTopCenterHudPosition};
+    // Mining assists merged into the projection mod: the Speed4x mining clock,
+    // the optional no-break-delay gate, Lamium's auto tool switch and hand
+    // restock.
+    bool miningNoBreakDelay{true};
+    bool miningSpeed4x{true};
+    bool miningAutoTool{false};
+    bool handRestock{false};
+    int  restockThreshold{6};
+
     bool materialHudEnabled{false};
     bool materialHudStackConversion{false};
     int materialHudMaxItems{kDefaultMaterialHudItems};

@@ -450,5 +450,13 @@
   "oreui.captureBusy": "正在處理建立結構操作…",
   "oreui.saveFailed": "無法選擇儲存位置，請使用 .mcstructure 檔案",
   "checkbox.rangePrecisePlace": "精確範圍放置（每幀一塊）",
+  "section.miningAssists": "挖掘輔助",
+  "checkbox.miningNoBreakDelay": "無挖掘延遲（取消方塊之間的破壞冷卻）",
+  "checkbox.miningSpeed4x": "4 倍速挖掘時鐘（適配倍數挖掘）",
+  "checkbox.miningAutoTool": "自動切換工具（挖掘時選快捷欄最快工具）",
+  "checkbox.handRestock": "手持補貨（手持物品變少時從物品欄補充）",
+  "hint.miningSpeed4x": "每個遊戲刻推進 4 次破壞進度，一般挖掘與範圍破壞都會變快；關閉後恢復原版速度。",
+  "hint.miningAutoTool": "開始挖掘時切換到快捷欄中最快的工具，停止挖掘後恢復原本的槽位。",
+  "hint.handRestock": "手持物品數量降到 6 個及以下時，用物品欄中相同的物品堆交換到手持槽。",
   "hint.rangePrecisePlace": "每幀只放一個方塊，並使用精確的目標面，樓梯、原木等有朝向要求的方塊不會放歪。需要嚴格朝向時勾選；追求速度時取消，使用每幀多塊模式。"
 }

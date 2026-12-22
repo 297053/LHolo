@@ -124,6 +124,7 @@ void normalize(Settings& s) {
     s.correctionFillOpacity = finite(s.correctionFillOpacity, 0, 1);
     s.correctionOutlineOpacity = finite(s.correctionOutlineOpacity, 0, 1);
     s.materialHudMaxItems = std::clamp(s.materialHudMaxItems, kMinMaterialHudItems, kMaxMaterialHudItems);
+    s.restockThreshold = std::clamp(s.restockThreshold, 0, 63);
     s.writeHudPosition = std::clamp(s.writeHudPosition, 0, kTopCenterHudPosition);
     s.captureHudPosition = std::clamp(s.captureHudPosition, 0, kTopCenterHudPosition);
     s.hudPosition = std::clamp(s.hudPosition, 0, 3);
@@ -298,6 +299,12 @@ void readCurrent(Json const& data, Settings& out) {
     auto const capture = section(hud, "capture");
     out.captureHudEnabled = capture.value("enabled", out.captureHudEnabled);
     readLayout(capture, out, 3, out.captureHudPosition);
+    auto const assists = section(data, "assists");
+    out.miningNoBreakDelay = assists.value("noBreakDelay", out.miningNoBreakDelay);
+    out.miningSpeed4x = assists.value("speed4x", out.miningSpeed4x);
+    out.miningAutoTool = assists.value("autoTool", out.miningAutoTool);
+    out.handRestock = assists.value("handRestock", out.handRestock);
+    out.restockThreshold = integer(assists, "restockThreshold", out.restockThreshold, 0, 63);
     auto const input = section(data, "input");
     out.altWheelOffsetEnabled = input.value("altWheelOffset", out.altWheelOffsetEnabled);
     auto const hotkeys = section(input, "hotkeys");
@@ -344,6 +351,9 @@ Json encode(Settings s) {
                 {"scalePercent", s.hudScales[2]}, {"backgroundOpacityPercent", s.hudBackgroundOpacities[2]}}},
             {"capture", {{"enabled", s.captureHudEnabled}, {"position", position(s, 3, s.captureHudPosition)},
                 {"scalePercent", s.hudScales[3]}, {"backgroundOpacityPercent", s.hudBackgroundOpacities[3]}}}}},
+        {"assists", {{"noBreakDelay", s.miningNoBreakDelay}, {"speed4x", s.miningSpeed4x},
+            {"autoTool", s.miningAutoTool}, {"handRestock", s.handRestock},
+            {"restockThreshold", s.restockThreshold}}},
         {"input", {{"altWheelOffset", s.altWheelOffsetEnabled}, {"hotkeys", std::move(hotkeys)}}}
     };
 }

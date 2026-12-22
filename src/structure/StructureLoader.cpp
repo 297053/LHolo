@@ -34,6 +34,8 @@
 #include "structure/capture/CaptureActions.h"
 #include "structure/java_to_bedrock/JavaToBedrock.h"
 #include "place/PlaceHelper.h"
+#include "inventory/HandRestock.h"
+#include "mining/MiningHelper.h"
 #include "plugin/LHolo.h"
 #include "projection/Projection.h"
 
@@ -361,6 +363,11 @@ void loadSettings() {
             std::clamp(settings.guiHotkeyModifiers, 0, 7)
         );
         uiState().setAltWheelOffsetEnabled(settings.altWheelOffsetEnabled);
+        mining::setNoBreakDelay(settings.miningNoBreakDelay);
+        mining::setMiningSpeed(settings.miningSpeed4x ? 4 : 1);
+        mining::setAutoTool(settings.miningAutoTool);
+        inventory::setRestockThreshold(settings.restockThreshold);
+        inventory::setHandRestock(settings.handRestock);
         uiState().setHotkey(input::hotkeyIndex(input::HotkeyId::MaterialHudPreviousPage),
             std::clamp(settings.materialHudPreviousPageHotkey, 0, 255), std::clamp(settings.materialHudPreviousPageHotkeyModifiers, 0, 7));
         uiState().setHotkey(input::hotkeyIndex(input::HotkeyId::MaterialHudNextPage),
@@ -449,6 +456,11 @@ void saveSettings() {
         settings.materialHudNextPageHotkey = nextPage.key;
         settings.materialHudNextPageHotkeyModifiers = nextPage.modifiers;
         settings.altWheelOffsetEnabled = uiState().altWheelOffsetEnabled();
+        settings.miningNoBreakDelay = mining::isNoBreakDelay();
+        settings.miningSpeed4x = mining::getMiningSpeed() > 1;
+        settings.miningAutoTool = mining::isAutoTool();
+        settings.handRestock = inventory::isHandRestock();
+        settings.restockThreshold = inventory::getRestockThreshold();
         lholo::settings::saveSettingsFile(path, settings);
     } catch (std::exception const& exception) {
         logger().error("Could not save projection settings {}: {}", path.string(), exception.what());

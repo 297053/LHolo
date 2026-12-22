@@ -1483,13 +1483,17 @@ assert(pageChecks()[0].props.className.includes('is-checked'));
 assert(!pageChecks()[1].props.className.includes('is-checked'));
 assert(!pageChecks()[2].props.className.includes('is-checked'));
 click(labels['placement.tabLegacy']);
-assert.equal(pageChecks().length,9);
+assert.equal(pageChecks().length,13);
 assert(nodeText(pageChecks()[3]).includes(labels['checkbox.rangeDestroy']));
 assert(nodeText(pageChecks()[4]).includes(labels['checkbox.fillWater']));
 assert(nodeText(pageChecks()[5]).includes(labels['checkbox.fillLava']));
 assert(nodeText(pageChecks()[6]).includes(labels['checkbox.fillLockBlock']));
 assert(nodeText(pageChecks()[7]).includes(labels['checkbox.fillWithDestroy']));
 assert(nodeText(pageChecks()[8]).includes(labels['checkbox.rangePrecisePlace']));
+assert(nodeText(pageChecks()[9]).includes(labels['checkbox.miningNoBreakDelay']));
+assert(nodeText(pageChecks()[10]).includes(labels['checkbox.miningSpeed4x']));
+assert(nodeText(pageChecks()[11]).includes(labels['checkbox.miningAutoTool']));
+assert(nodeText(pageChecks()[12]).includes(labels['checkbox.handRestock']));
 renderer.act(()=>pageChecks()[0].props.onClick());
 const consentBackdrop=tree.root.findByProps({className:'lholo-modal-backdrop'});
 let consentContainer=consentBackdrop.parent;
@@ -1529,7 +1533,7 @@ settingsState={...settingsState,ack:conflict.id,accepted:false,values:{...settin
 assert.equal(expInputs()[1].props.value,'17','Rejected edit restores authoritative value');
 renderer.act(()=>pageChecks()[0].props.onClick());
 settingsState={...settingsState,context:21,values:{...settingsState.values,activeMode:0}};emitSettings();
-assert(pageChecks().every(b=>!b.props.className.includes('is-checked')),'World context reset clears pending mode');
+assert(pageChecks().slice(0,9).every(b=>!b.props.className.includes('is-checked')),'World context reset clears pending mode');
 click(labels['tasks.nav']);
 
 click(labels['menu.close']);

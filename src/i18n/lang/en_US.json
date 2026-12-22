@@ -450,5 +450,13 @@
   "oreui.captureBusy": "Processing structure creation…",
   "oreui.saveFailed": "Could not choose a save location, use a .mcstructure file",
   "checkbox.rangePrecisePlace": "Precise range placement (one block per frame)",
+  "section.miningAssists": "Mining assists",
+  "checkbox.miningNoBreakDelay": "No break delay (cancel the cooldown between blocks)",
+  "checkbox.miningSpeed4x": "4x mining clock (required for multi-speed mining)",
+  "checkbox.miningAutoTool": "Auto tool switch (pick the fastest hotbar tool while mining)",
+  "checkbox.handRestock": "Hand restock (refill the held stack from the inventory)",
+  "hint.miningSpeed4x": "Advances the break flow four times per game tick, so normal mining and range destruction run faster. Turn off for the vanilla rate.",
+  "hint.miningAutoTool": "Switches to the fastest hotbar tool when a block starts breaking and restores the previous slot when mining stops.",
+  "hint.handRestock": "When the held stack drops to six items or fewer, the same item stack in the inventory is exchanged into the held slot.",
   "hint.rangePrecisePlace": "Places one block per frame using the exact target face, so stairs, logs and other oriented blocks keep the correct facing. Turn this on when a build needs exact orientations; leave it off for the much faster multi-block mode."
 }
