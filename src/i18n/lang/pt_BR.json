@@ -450,6 +450,8 @@
   "oreui.captureBusy": "Processando criação da estrutura…",
   "oreui.saveFailed": "Não foi possível escolher um local para salvar; use um arquivo .mcstructure",
   "checkbox.rangePrecisePlace": "Colocação precisa (um bloco por quadro)",
+  "checkbox.rangeSilentMaterial": "Seleção silenciosa (não troca o item na mão)",
+  "hint.rangeSilentMaterial": "Envia a colocação a partir do slot da barra que já contém o bloco, sem equipá-lo. Blocos do inventário são trocados para um slot vazio da barra, mas o item na mão nunca muda.",
   "section.miningAssists": "Auxiliares de mineração",
   "checkbox.miningNoBreakDelay": "Sem atraso de quebra (remove o tempo entre blocos)",
   "checkbox.miningSpeed4x": "Relógio de mineração 4x (necessário para mineração multiplicada)",

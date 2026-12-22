@@ -70,6 +70,8 @@ export function useExperimentalSettings(settings: SettingsControls) {
     setFillWithDestroy: (checked: boolean) => settings.change('fillWithDestroy', checked),
     rangePrecisePlace: settings.values.rangePrecisePlace,
     setRangePrecisePlace: (checked: boolean) => settings.change('rangePrecisePlace', checked),
+    rangeSilentMaterial: settings.values.rangeSilentMaterial,
+    setRangeSilentMaterial: (checked: boolean) => settings.change('rangeSilentMaterial', checked),
     miningNoBreakDelay: settings.values.miningNoBreakDelay,
     setMiningNoBreakDelay: (checked: boolean) => settings.change('miningNoBreakDelay', checked),
     miningSpeed4x: settings.values.miningSpeed4x,

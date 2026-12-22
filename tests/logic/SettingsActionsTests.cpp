@@ -56,6 +56,8 @@ void setRangePrecisePlace(bool precise) {
     detail::PlacementState::getInstance().setRangePrecisePlace(precise);
 }
 bool getRangePrecisePlace() { return detail::PlacementState::getInstance().rangePrecisePlace(); }
+void setRangeSilentMaterial(bool v) { detail::PlacementState::getInstance().setRangeSilentMaterial(v); }
+bool getRangeSilentMaterial() { return detail::PlacementState::getInstance().rangeSilentMaterial(); }
 void setLiquidFillMode(LiquidFillMode mode) {
     detail::PlacementState::getInstance().setLiquidFillMode(static_cast<int>(mode));
     if (mode == LiquidFillMode::Off) detail::PlacementState::getInstance().setFillLockedBlockName({});

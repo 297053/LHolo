@@ -450,6 +450,8 @@
   "oreui.captureBusy": "ストラクチャーを作成中…",
   "oreui.saveFailed": "保存先を選択できませんでした（.mcstructure ファイルを指定してください）",
   "checkbox.rangePrecisePlace": "正確な範囲設置（1フレーム1ブロック）",
+  "checkbox.rangeSilentMaterial": "サイレント素材選択（手持ちを切り替えない）",
+  "hint.rangeSilentMaterial": "対応ブロックが入っているホットバーのスロットから直接設置します。手に持つ必要はありません。インベントリ内のブロックは空のホットバースロットへ移動しますが、手持ちのアイテムは変わりません。",
   "section.miningAssists": "採掘補助",
   "checkbox.miningNoBreakDelay": "採掘遅延なし（ブロック間のクールダウンを解除）",
   "checkbox.miningSpeed4x": "4 倍速採掘クロック（倍速採掘に必要）",

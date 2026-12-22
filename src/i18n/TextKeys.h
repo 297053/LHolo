@@ -372,6 +372,8 @@
     LHOLO_TEXT_KEY("checkbox.fillLockBlock", CheckboxFillLockBlock, "")                                  \
     LHOLO_TEXT_KEY("checkbox.fillWithDestroy", CheckboxFillWithDestroy, "")                              \
     LHOLO_TEXT_KEY("checkbox.rangePrecisePlace", CheckboxRangePrecisePlace, "")                            \
+    LHOLO_TEXT_KEY("checkbox.rangeSilentMaterial", CheckboxRangeSilentMaterial, "")                      \
+    LHOLO_TEXT_KEY("hint.rangeSilentMaterial", HintRangeSilentMaterial, "")                              \
     LHOLO_TEXT_KEY("section.miningAssists", SectionMiningAssists, "")                                    \
     LHOLO_TEXT_KEY("checkbox.miningNoBreakDelay", CheckboxMiningNoBreakDelay, "")                        \
     LHOLO_TEXT_KEY("checkbox.miningSpeed4x", CheckboxMiningSpeed4x, "")                                  \

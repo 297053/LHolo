@@ -9,7 +9,7 @@ namespace lholo::app {
 enum class SettingsField {
     HudEnabled, HudPosition, HudFileName, HudLayer, HudOverallProgress, HudProgress,
     HudProjectedBlockName, HudWrongState, HudWrongType, HudExtraBlocks,
-    MaterialHudEnabled, MaterialHudStackConversion, MaterialHudMaxItems, MaterialHudPosition, AltWheel, Radius, Cooldown, Mode, Language, UiScalePercent, WriteHudEnabled, CaptureHudEnabled, LocalRadius, LocalLiquidsDisabled, LocalShulkerRestock, LocalCreativeRestock, LocalCreativeRestockOverwrite, PauseMenuButtonLocked, PauseMenuButtonEnabled, RangeDestroyStepMultiplier, FillLockBlock, FillWithDestroy, RangePrecisePlace, MiningNoBreakDelay, MiningSpeed4x, MiningAutoTool, HandRestock, Count
+    MaterialHudEnabled, MaterialHudStackConversion, MaterialHudMaxItems, MaterialHudPosition, AltWheel, Radius, Cooldown, Mode, Language, UiScalePercent, WriteHudEnabled, CaptureHudEnabled, LocalRadius, LocalLiquidsDisabled, LocalShulkerRestock, LocalCreativeRestock, LocalCreativeRestockOverwrite, PauseMenuButtonLocked, PauseMenuButtonEnabled, RangeDestroyStepMultiplier, FillLockBlock, FillWithDestroy, RangePrecisePlace, RangeSilentMaterial, MiningNoBreakDelay, MiningSpeed4x, MiningAutoTool, HandRestock, Count
 };
 inline constexpr auto kSettingsFieldCount = static_cast<std::size_t>(SettingsField::Count);
 using SettingsValue = std::variant<bool, int, std::string>;

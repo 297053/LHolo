@@ -60,7 +60,7 @@ SettingsSnapshot snapshot() {
         ui().materialHudEnabled(), ui().materialHudStackConversion(), ui().materialHudMaxItems(), ui().materialHudPosition(), ui().altWheelOffsetEnabled(),
         place::getPlacementRadius(), place::getAutoPlacementBreakCooldownSeconds(), activeMode(),
         std::string{i18n::languagePreferenceCode()}, ui().uiScalePercent(), ui().writeHudEnabled(), ui().captureHudEnabled(), place::getLocalPlacementRadius(), place::getLocalPlacementLiquidsDisabled(), place::getLocalShulkerRestock(), place::getLocalCreativeRestock(), place::getLocalCreativeRestockOverwrite(),
-        pauseMenuButton.locked, pauseMenuButton.enabled, place::getRangeDestroyStepMultiplier(), place::getFillLockBlock(), place::getFillWithDestroy(), place::getRangePrecisePlace(),
+        pauseMenuButton.locked, pauseMenuButton.enabled, place::getRangeDestroyStepMultiplier(), place::getFillLockBlock(), place::getFillWithDestroy(), place::getRangePrecisePlace(), place::getRangeSilentMaterial(),
         mining::isNoBreakDelay(), mining::getMiningSpeed() > 1, mining::isAutoTool(), inventory::isHandRestock()}, {}, 0,
         structure::detail::StructureSession::getInstance().transformEditorState().context, ack,
         ui().experimentalConsentGiven(), accepted, place::localRangeAvailable()};
@@ -108,6 +108,7 @@ bool applyField(SettingsField field, SettingsValue const& value) {
     case F::RangeDestroyStepMultiplier: place::setRangeDestroyStepMultiplier(std::get<int>(value)); return true;
     case F::FillLockBlock: place::setFillLockBlock(std::get<bool>(value)); return false;
     case F::RangePrecisePlace: place::setRangePrecisePlace(std::get<bool>(value)); return false;
+    case F::RangeSilentMaterial: place::setRangeSilentMaterial(std::get<bool>(value)); return false;
     case F::FillWithDestroy: {
         bool const enabled = std::get<bool>(value);
         place::setFillWithDestroy(enabled);

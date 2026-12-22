@@ -190,6 +190,16 @@ bool getRangePrecisePlace() {
     return placementState().rangePrecisePlace();
 }
 
+void setRangeSilentMaterial(bool silent) {
+    placementState().setRangeSilentMaterial(silent);
+    // The active material pass may hold a slot selected by the old mode.
+    if (silent) placementState().setRangeTargetBlock({});
+}
+
+bool getRangeSilentMaterial() {
+    return placementState().rangeSilentMaterial();
+}
+
 void tickRangePlaceFrame() {
     detail::tickRangePlace();
 }

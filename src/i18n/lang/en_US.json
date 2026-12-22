@@ -450,6 +450,8 @@
   "oreui.captureBusy": "Processing structure creation…",
   "oreui.saveFailed": "Could not choose a save location, use a .mcstructure file",
   "checkbox.rangePrecisePlace": "Precise range placement (one block per frame)",
+  "checkbox.rangeSilentMaterial": "Silent material pick (never switch the held item)",
+  "hint.rangeSilentMaterial": "Sends the placement from the hotbar slot that already holds the block instead of equipping it first. Backpack blocks are swapped into an empty hotbar slot first, but the item in your hand never changes.",
   "section.miningAssists": "Mining assists",
   "checkbox.miningNoBreakDelay": "No break delay (cancel the cooldown between blocks)",
   "checkbox.miningSpeed4x": "4x mining clock (required for multi-speed mining)",

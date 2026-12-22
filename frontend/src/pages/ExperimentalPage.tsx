@@ -106,9 +106,12 @@ function LegacyPlacement({ labels, experimental, worldAvailable }: ExperimentalP
         value={experimental.fillWithDestroy} onChange={experimental.setFillWithDestroy} />
       <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.rangePrecisePlace']}
         value={experimental.rangePrecisePlace} onChange={experimental.setRangePrecisePlace} />
+      <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.rangeSilentMaterial']}
+        value={experimental.rangeSilentMaterial} onChange={experimental.setRangeSilentMaterial} />
       <div className="lholo-muted">{labels['hint.fillLiquid']}</div>
       <div className="lholo-muted">{labels['hint.fillWithDestroy']}</div>
       <div className="lholo-muted">{labels['hint.rangePrecisePlace']}</div>
+      <div className="lholo-muted">{labels['hint.rangeSilentMaterial']}</div>
     </LHoloSectionGroup>
 
     <LHoloSectionGroup title={labels['section.miningAssists']}>

@@ -65,6 +65,12 @@ bool PlacementState::rangePrecisePlace() const {
 void PlacementState::setRangePrecisePlace(bool precise) {
     mRangePrecisePlace.store(precise, std::memory_order_release);
 }
+bool PlacementState::rangeSilentMaterial() const {
+    return mRangeSilentMaterial.load(std::memory_order_acquire);
+}
+void PlacementState::setRangeSilentMaterial(bool silent) {
+    mRangeSilentMaterial.store(silent, std::memory_order_release);
+}
 std::string PlacementState::rangeTargetBlock() const {
     std::lock_guard lock{mRangeTargetBlockMutex};
     return mRangeTargetBlock;
