@@ -6,15 +6,17 @@
 #include "ll/api/service/Bedrock.h"
 
 #include "mc/client/game/ClientInstance.h"
+#include "mc/client/player/LocalPlayer.h"
+#include "mc/network/PacketSender.h"
 #include "mc/network/packet/InventoryTransactionPacket.h"
 #include "mc/world/ContainerID.h"
 #include "mc/world/actor/player/Inventory.h"
-#include "mc/world/actor/player/Player.h"
 #include "mc/world/inventory/transaction/ComplexInventoryTransaction.h"
 #include "mc/world/inventory/transaction/InventoryAction.h"
 #include "mc/world/inventory/transaction/InventorySource.h"
 #include "mc/world/inventory/transaction/InventorySourceType.h"
 #include "mc/world/inventory/transaction/InventoryTransaction.h"
+#include "mc/world/inventory/transaction/InventoryTransactionItemGroup.h"
 #include "mc/world/item/ItemStack.h"
 
 #include <atomic>
@@ -34,10 +36,9 @@ std::atomic_bool     gEnabled{false};
 std::atomic_int      gThreshold{6};
 std::atomic_uint64_t gLastRestockAt{0};
 
-Player* localPlayer() {
+LocalPlayer* localPlayer() {
     auto client = ll::service::getClientInstance();
-    auto* lp = client ? client->getLocalPlayer() : nullptr;
-    return static_cast<Player*>(lp);
+    return client ? client->getLocalPlayer() : nullptr;
 }
 
 // Server-synced slot exchange expressed as a legacy NormalTransaction: both
@@ -94,7 +95,7 @@ void tickHandRestock() {
     std::uint64_t const last = gLastRestockAt.load(std::memory_order_relaxed);
     if (last != 0 && now - last < kRestockIntervalMs) return;
 
-    Player* player = localPlayer();
+    LocalPlayer* player = localPlayer();
     if (!player) return;
 
     auto& inventory = player->getInventory();
