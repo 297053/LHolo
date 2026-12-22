@@ -98,6 +98,27 @@ public:
         auto owner = airOwnerAt(key);
         return owner && *owner == mFile;
     }
+    // True when the blueprint expects this world cell to be air: inside the
+    // projection's bounding box and covered by a source region, with no block
+    // defined there. The raw render-block check ignores layer visibility so a
+    // hidden projected block is never mistaken for an extra world block, and
+    // ownsAir keeps the same ownership rules as the correction scan.
+    bool expectsAirAt(Key const &key) const {
+        auto local = localCellAt(key);
+        if (!local) return false;
+        auto const &c = *local;
+        bool covered = mSource->regions.empty();
+        for (auto const &b : mSource->regions) {
+            if (c[0] >= b.x && c[0] < b.x + b.sizeX && c[1] >= b.y && c[1] < b.y + b.sizeY
+                && c[2] >= b.z && c[2] < b.z + b.sizeZ) {
+                covered = true;
+                break;
+            }
+        }
+        if (!covered) return false;
+        if (mSource->renderBlocks.find(c[0], c[1], c[2])) return false;
+        return ownsAir(key);
+    }
     // Already transformed native states, including foreign liquid/body pairs.
     std::optional<structure::StructureBlock> cellAt(Key const &key) const {
         auto owner = ownerAt(key);

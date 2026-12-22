@@ -16,6 +16,8 @@ void setEnabled(bool v) { detail::PlacementState::getInstance().setEnabled(v); }
 bool isEnabled() { return detail::PlacementState::getInstance().enabled(); }
 void setRangeEnabled(bool v) { detail::PlacementState::getInstance().setRangeEnabled(v); }
 bool isRangeEnabled() { return detail::PlacementState::getInstance().rangeEnabled(); }
+void setRangeDestroyEnabled(bool v) { detail::PlacementState::getInstance().setRangeDestroyEnabled(v); }
+bool isRangeDestroyEnabled() { return detail::PlacementState::getInstance().rangeDestroyEnabled(); }
 static LocalPlacementMode localMode{};
 static bool localAvailable{};
 void setLocalPlacementMode(LocalPlacementMode mode) { localMode = mode; }
@@ -37,6 +39,31 @@ void setLocalCreativeRestockOverwrite(bool v) { detail::PlacementState::getInsta
 bool getLocalCreativeRestockOverwrite() { return detail::PlacementState::getInstance().localCreativeRestockOverwrite(); }
 void setAutoPlacementBreakCooldownSeconds(int v) { detail::PlacementState::getInstance().setAutoPlacementBreakCooldownSeconds(v); }
 int getAutoPlacementBreakCooldownSeconds() { return detail::PlacementState::getInstance().autoPlacementBreakCooldownSeconds(); }
+void setRangeDestroyStepMultiplier(int v) { detail::PlacementState::getInstance().setRangeDestroyStepMultiplier(v); }
+int getRangeDestroyStepMultiplier() { return detail::PlacementState::getInstance().rangeDestroyStepMultiplier(); }
+void setFillLockBlock(bool v) { detail::PlacementState::getInstance().setFillLockBlock(v); }
+bool getFillLockBlock() { return detail::PlacementState::getInstance().fillLockBlock(); }
+void setFillWithDestroy(bool v) {
+    detail::PlacementState::getInstance().setFillWithDestroy(v);
+    if (detail::PlacementState::getInstance().liquidFillMode() != 0)
+        detail::PlacementState::getInstance().setRangeDestroyEnabled(v);
+}
+bool getFillWithDestroy() { return detail::PlacementState::getInstance().fillWithDestroy(); }
+void setRangePrecisePlace(bool precise) {
+    detail::PlacementState::getInstance().setRangePrecisePlace(precise);
+}
+bool getRangePrecisePlace() { return detail::PlacementState::getInstance().rangePrecisePlace(); }
+void setLiquidFillMode(LiquidFillMode mode) {
+    detail::PlacementState::getInstance().setLiquidFillMode(static_cast<int>(mode));
+    if (mode == LiquidFillMode::Off) detail::PlacementState::getInstance().setFillLockedBlockName({});
+}
+LiquidFillMode getLiquidFillMode() {
+    switch (detail::PlacementState::getInstance().liquidFillMode()) {
+    case 1: return LiquidFillMode::Water;
+    case 2: return LiquidFillMode::Lava;
+    default: return LiquidFillMode::Off;
+    }
+}
 }
 int runSettingsActionsTests() {
     using namespace lholo;
@@ -48,6 +75,7 @@ int runSettingsActionsTests() {
     auto check = [&](bool ok, char const* msg) { if (!ok) {++failures; std::fprintf(stderr, "SettingsActionsTests: %s\n", msg);} };
     resetSettingsActions(); ui.resetHotkeys(); ui.setExperimentalConsentGiven(false);
     place::setEnabled(false); place::setManualMode(false); place::setRangeEnabled(false);
+    place::setRangeDestroyEnabled(false);
     auto snapshot = getSettingsSnapshot();
     nlohmann::json j{{"id", 1}, {"context", snapshot.context}, {"action", "set"}, {"field", "hudEnabled"}, {"expected", ui.hud().enabled}, {"value", false}};
     check(oreui::parseSettingsIntent(j.dump()).has_value(), "valid HUD boolean");
@@ -63,6 +91,12 @@ int runSettingsActionsTests() {
     bad["value"] = 130;
     check(oreui::parseSettingsIntent(bad.dump()).has_value(), "valid UI scale percent accepted");
     bad = j; bad["field"] = "activeMode"; bad["expected"] = 0; bad["value"] = 7;
+    check(oreui::parseSettingsIntent(bad.dump()).has_value(), "range destruction mode accepted");
+    bad["value"] = 8;
+    check(oreui::parseSettingsIntent(bad.dump()).has_value(), "water fill mode accepted");
+    bad["value"] = 9;
+    check(oreui::parseSettingsIntent(bad.dump()).has_value(), "lava fill mode accepted");
+    bad["value"] = 10;
     check(!oreui::parseSettingsIntent(bad.dump()), "mode range");
     bad["field"] = "placementRadius"; bad["expected"] = 1; bad["value"] = 18446744073709551615ULL;
     check(!oreui::parseSettingsIntent(bad.dump()), "integer overflow rejected");
@@ -118,6 +152,18 @@ int runSettingsActionsTests() {
     check(!apply(F::Mode, 3) && getSettingsSnapshot().accepted && place::isRangeEnabled() && !place::isManualMode() && !place::isEnabled(), "live mode mutually exclusive and not persisted");
     check(!apply(F::Mode, 2) && place::isEnabled() && !place::isRangeEnabled(), "easy mode exclusive");
     check(!apply(F::Mode, 0) && !place::isEnabled(), "disable live modes without save");
+    check(!apply(F::Mode, 8) && getSettingsSnapshot().accepted && place::getLiquidFillMode() == place::LiquidFillMode::Water
+          && !place::isEnabled() && !place::isRangeEnabled(), "water fill mode is exclusive and session-only");
+    check(!apply(F::Mode, 9) && place::getLiquidFillMode() == place::LiquidFillMode::Lava, "lava fill replaces water fill");
+    check(!apply(F::Mode, 0) && place::getLiquidFillMode() == place::LiquidFillMode::Off, "disabling fill clears the fill lock");
+    check(!apply(F::Mode, 8) && place::getLiquidFillMode() == place::LiquidFillMode::Water, "water fill re-enabled");
+    check(!apply(F::FillWithDestroy, true) && place::getFillWithDestroy() && place::isRangeDestroyEnabled(),
+          "fill destruction is enabled alongside the fill mode");
+    check(!apply(F::Mode, 0) && !place::isRangeDestroyEnabled() && place::getLiquidFillMode() == place::LiquidFillMode::Off,
+          "disabling fill also stops coupled destruction");
+    check(!apply(F::FillWithDestroy, false) && !place::getFillWithDestroy(), "fill destruction can be turned off");
+    check(!apply(F::RangePrecisePlace, true) && place::getRangePrecisePlace(), "precise range placement is session-only");
+    check(!apply(F::RangePrecisePlace, false) && !place::getRangePrecisePlace(), "precise range placement can be turned off");
     place::setPlacementRadius(4);
     check(!apply(F::Radius, 2) && getSettingsSnapshot().accepted && place::getPlacementRadius() == 2, "legacy radius is session-only");
     check(!apply(F::LocalCreativeRestock, true) && getSettingsSnapshot().accepted && place::getLocalCreativeRestock(), "creative restock is session-only");

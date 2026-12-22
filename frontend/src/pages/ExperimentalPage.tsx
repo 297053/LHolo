@@ -71,6 +71,9 @@ function LegacyPlacement({ labels, experimental, worldAvailable }: ExperimentalP
     manual: 'mode.manual',
     easy: 'mode.easy',
     range: 'mode.range',
+    destroy: 'mode.rangeDestroy',
+    waterFill: 'mode.fillWater',
+    lavaFill: 'mode.fillLava',
   };
 
   return <>
@@ -88,6 +91,24 @@ function LegacyPlacement({ labels, experimental, worldAvailable }: ExperimentalP
       <LHoloCheckbox row disabled={!worldAvailable || !experimental.canCommand} label={labels['checkbox.rangePlace']}
         value={experimental.activeMode === 'range'}
         onChange={checked => experimental.toggleMode('range', checked)} />
+      <LHoloCheckbox row disabled={!worldAvailable || !experimental.canCommand} label={labels['checkbox.rangeDestroy']}
+        value={experimental.activeMode === 'destroy'}
+        onChange={checked => experimental.toggleMode('destroy', checked)} />
+      <LHoloCheckbox row disabled={!worldAvailable || !experimental.canCommand} label={labels['checkbox.fillWater']}
+        value={experimental.activeMode === 'waterFill'}
+        onChange={checked => experimental.toggleMode('waterFill', checked)} />
+      <LHoloCheckbox row disabled={!worldAvailable || !experimental.canCommand} label={labels['checkbox.fillLava']}
+        value={experimental.activeMode === 'lavaFill'}
+        onChange={checked => experimental.toggleMode('lavaFill', checked)} />
+      <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.fillLockBlock']}
+        value={experimental.fillLockBlock} onChange={experimental.setFillLockBlock} />
+      <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.fillWithDestroy']}
+        value={experimental.fillWithDestroy} onChange={experimental.setFillWithDestroy} />
+      <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.rangePrecisePlace']}
+        value={experimental.rangePrecisePlace} onChange={experimental.setRangePrecisePlace} />
+      <div className="lholo-muted">{labels['hint.fillLiquid']}</div>
+      <div className="lholo-muted">{labels['hint.fillWithDestroy']}</div>
+      <div className="lholo-muted">{labels['hint.rangePrecisePlace']}</div>
     </LHoloSectionGroup>
 
     {experimental.activeMode ? (
@@ -142,6 +163,16 @@ function RangeSettings({ labels, experimental, local }: Pick<ExperimentalPagePro
           onClick={() => experimental.stepAutoPlacementCooldown(1)} />
       </div>
       </LHoloSettingRow>
+
+      {!local ? (
+        <LHoloSettingRow label={labels['label.rangeDestroyStepMultiplier']}>
+          <LHoloButton label={`${experimental.rangeDestroyStepMultiplier}`} disabled={!experimental.ready}
+            onClick={experimental.cycleRangeDestroyStepMultiplier} />
+        </LHoloSettingRow>
+      ) : null}
+      {!local ? (
+        <div className="lholo-muted">{labels['hint.rangeDestroyStepMultiplier']}</div>
+      ) : null}
     </LHoloSectionGroup>
   );
 }

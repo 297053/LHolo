@@ -113,12 +113,97 @@ bool isRangeEnabled() {
     return placementState().rangeEnabled();
 }
 
+void setRangeDestroyEnabled(bool enabled) {
+    if (enabled) {
+        logger().info("Range destruction enabled (radius {})", placementState().radius());
+    } else {
+        logger().info("Range destruction disabled");
+    }
+    placementState().setRangeDestroyEnabled(enabled);
+}
+
+bool isRangeDestroyEnabled() {
+    return placementState().rangeDestroyEnabled();
+}
+
+void setRangeDestroyStepMultiplier(int multiplier) {
+    placementState().setRangeDestroyStepMultiplier(multiplier);
+}
+
+int getRangeDestroyStepMultiplier() {
+    return placementState().rangeDestroyStepMultiplier();
+}
+
+void setLiquidFillMode(LiquidFillMode mode) {
+    auto& state = placementState();
+    state.setLiquidFillMode(static_cast<int>(mode));
+    if (mode == LiquidFillMode::Off) {
+        logger().info("Liquid fill disabled");
+        state.setFillLockedBlockName({});
+        state.setFillBacklog(false);
+        state.setRangeDestroyEnabled(false);
+        return;
+    }
+    logger().info(
+        "Liquid fill enabled ({}), radius {}",
+        mode == LiquidFillMode::Water ? "water" : "lava",
+        state.radius()
+    );
+    // Fill and destruction are driven by different ticks (world tick vs control
+    // frame). Enabling destruction here is what lets the user keep both active;
+    // the executor pauses destruction while a liquid target is still reachable.
+    state.setRangeDestroyEnabled(state.fillWithDestroy());
+}
+
+LiquidFillMode getLiquidFillMode() {
+    switch (placementState().liquidFillMode()) {
+    case 1: return LiquidFillMode::Water;
+    case 2: return LiquidFillMode::Lava;
+    default: return LiquidFillMode::Off;
+    }
+}
+
+void setFillWithDestroy(bool enabled) {
+    placementState().setFillWithDestroy(enabled);
+    if (placementState().liquidFillMode() != 0) placementState().setRangeDestroyEnabled(enabled);
+}
+
+bool getFillWithDestroy() {
+    return placementState().fillWithDestroy();
+}
+
+void setFillLockBlock(bool lock) {
+    placementState().setFillLockBlock(lock);
+    if (!lock) placementState().setFillLockedBlockName({});
+}
+
+bool getFillLockBlock() {
+    return placementState().fillLockBlock();
+}
+
+void setRangePrecisePlace(bool precise) {
+    placementState().setRangePrecisePlace(precise);
+    if (precise) placementState().setRangeTargetBlock({});
+}
+
+bool getRangePrecisePlace() {
+    return placementState().rangePrecisePlace();
+}
+
+void tickRangePlaceFrame() {
+    detail::tickRangePlace();
+}
+
+void tickRangeDestroyFrame() {
+    detail::tickRangeDestroy();
+}
+
 void setLocalPlacementMode(LocalPlacementMode mode) { local::setMode(mode); }
 LocalPlacementMode getLocalPlacementMode() { return local::mode(); }
 bool localRangeAvailable() { return local::available(); }
 
 void setPlacementRadius(int radius) {
-    placementState().setRadius(std::clamp(radius, 1, 4));
+    placementState().setRadius(std::clamp(radius, 1, 10));
 }
 
 int getPlacementRadius() {

@@ -23,6 +23,8 @@ struct PlacementContext {
 };
 
 void tickEasyPlace();
+void tickRangePlace();
+void tickRangeDestroy();
 
 enum class ManualTargetStatus {
     None,

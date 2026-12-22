@@ -89,6 +89,10 @@ void AppKernel::processControlFrame() {
     processStructureWriteActions();
     processStructurePreviewActions();
     bool const worldAvailable = client && client->$getClientInstanceState() == ClientInstanceState::Playing && client->getLocalPlayer();
+    if (worldAvailable) {
+        place::tickRangePlaceFrame();
+        place::tickRangeDestroyFrame();
+    }
     oreui::processMapArtActions();
     if (consumeHudLayoutEditRequest() && worldAvailable) {
         oreui::requestMenuClose();

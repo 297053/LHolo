@@ -30,4 +30,25 @@ std::vector<RangeCandidate> queryMissingProjectionCells(
     bool                   localPlacement
 );
 
+// Range-destruction targets: world blocks that differ from the projection
+// (wrong type/state) plus extra world blocks inside the projection's bounding
+// box where the blueprint expects air. The executor still checks the actual
+// world block before breaking.
+std::vector<RangeCandidate> queryRangeDestroyProjectionCells(
+    ProjectionState const& state,
+    Vec3 const&            center,
+    float                  radius
+);
+
+// Liquid fill targets: keeps the given world cells that belong to the bounding
+// box of a loaded projection file (single-file sessions use the root lookup,
+// independent files use every file lookup) and whose blueprint cell is not the
+// same liquid. Skip that check and a designed pool would be replaced by the
+// held block.
+std::vector<BlockPos> filterLiquidFillCells(
+    ProjectionState const&         root,
+    std::vector<BlockPos> const&   cells,
+    bool                           lava
+);
+
 } // namespace lholo::projection::detail

@@ -27,6 +27,39 @@ bool isEnabled();
 // player (still bounded by the player's actual placement reach).
 void setRangeEnabled(bool enabled);
 bool isRangeEnabled();
+// Range destruction: auto-break world blocks within a radius of the player that
+// differ from the projection, including extra blocks inside the blueprint box.
+void setRangeDestroyEnabled(bool enabled);
+bool isRangeDestroyEnabled();
+void setRangeDestroyStepMultiplier(int multiplier);
+int  getRangeDestroyStepMultiplier();
+// Liquid fill: replace projected water/lava cells with the block held in the
+// selected hotbar slot, so survival players can drain liquids that cannot be
+// mined, then run range destruction on the filled blocks.
+enum class LiquidFillMode { Off, Water, Lava };
+void setLiquidFillMode(LiquidFillMode mode);
+LiquidFillMode getLiquidFillMode();
+// When locked, only the block type held at lock time may be used for filling.
+void setFillLockBlock(bool lock);
+bool getFillLockBlock();
+// Range placement accuracy: precise places one block per frame through the
+// explicit transaction so oriented blocks keep their exact face; fast places
+// several blocks per frame through the vanilla build entry.
+void setRangePrecisePlace(bool precise);
+bool getRangePrecisePlace();
+// Optional coexistence with range destruction. When enabled while a fill mode
+// is active, range destruction keeps running but pauses itself while a
+// reachable liquid target still needs filling, so filler blocks are broken (and
+// drained) only after the local liquid backlog is gone.
+void setFillWithDestroy(bool enabled);
+bool getFillWithDestroy();
+// Range destruction is advanced from the ClientInstance control frame, not the
+// slower world simulation tick, so its rate stays closer to manual mining when
+// MSPT rises.
+// Range placement is advanced from the ClientInstance control frame as well, so
+// one frame can place several targets instead of one block per world tick.
+void tickRangePlaceFrame();
+void tickRangeDestroyFrame();
 void setLocalPlacementMode(LocalPlacementMode mode);
 LocalPlacementMode getLocalPlacementMode();
 bool localRangeAvailable();

@@ -45,6 +45,41 @@ struct PlacementPart {
 [[nodiscard]] bool isDoubleSlab(Block const& block);
 [[nodiscard]] bool sameLiquid(Block const& first, Block const& second);
 
+// Coral fans, buttons and trapdoors cannot reliably support another assisted
+// placement: fans and buttons have no collision shape, and an open trapdoor has
+// no usable top face. The support search skips them and keeps looking.
+[[nodiscard]] inline bool isCoralFan(std::string_view blockName) {
+    constexpr std::string_view namespacePrefix = "minecraft:";
+    if (!blockName.starts_with(namespacePrefix)) return false;
+    blockName.remove_prefix(namespacePrefix.size());
+    return blockName.starts_with("coral_fan")
+        || blockName.ends_with("_coral_fan")
+        || blockName.ends_with("_coral_wall_fan");
+}
+
+[[nodiscard]] inline bool isButton(std::string_view blockName) {
+    return blockName.starts_with("minecraft:") && blockName.ends_with("_button");
+}
+
+[[nodiscard]] inline bool isTrapdoor(std::string_view blockName) {
+    return blockName.starts_with("minecraft:")
+        && (blockName == "minecraft:trapdoor" || blockName.ends_with("_trapdoor"));
+}
+
+// Vines (including cave/twisting/weeping vines) are climbable decoration, not
+// placement supports: using one as the clicked support makes the new block land
+// on the vine instead of the target cell.
+[[nodiscard]] inline bool isVine(std::string_view blockName) {
+    return blockName == "minecraft:vine" || blockName == "minecraft:cave_vines"
+        || blockName == "minecraft:cave_vines_body_with_berries"
+        || blockName == "minecraft:cave_vines_head_with_berries"
+        || blockName == "minecraft:twisting_vines" || blockName == "minecraft:weeping_vines";
+}
+
+[[nodiscard]] inline bool cannotSupportPlacement(std::string_view blockName) {
+    return isCoralFan(blockName) || isButton(blockName) || isTrapdoor(blockName) || isVine(blockName);
+}
+
 // Maps game-driven runtime variants to the block form the player can actually
 // place. Names without a runtime-only variant are returned unchanged.
 [[nodiscard]] inline std::string_view placeableBaseName(std::string_view name) {

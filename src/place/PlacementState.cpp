@@ -19,6 +19,69 @@ void PlacementState::setEnabled(bool enabled) { mEnabled.store(enabled, std::mem
 bool PlacementState::rangeEnabled() const { return mRangeEnabled.load(std::memory_order_acquire); }
 void PlacementState::setRangeEnabled(bool enabled) { mRangeEnabled.store(enabled, std::memory_order_release); }
 
+bool PlacementState::rangeDestroyEnabled() const { return mRangeDestroy.load(std::memory_order_acquire); }
+void PlacementState::setRangeDestroyEnabled(bool enabled) {
+    mRangeDestroy.store(enabled, std::memory_order_release);
+}
+
+int PlacementState::rangeDestroyStepMultiplier() const {
+    return mRangeDestroyStepMultiplier.load(std::memory_order_acquire);
+}
+void PlacementState::setRangeDestroyStepMultiplier(int multiplier) {
+    if (multiplier != 1 && multiplier != 2 && multiplier != 4 && multiplier != 8 && multiplier != 16
+        && multiplier != 32)
+        multiplier = 2;
+    mRangeDestroyStepMultiplier.store(multiplier, std::memory_order_release);
+}
+
+int PlacementState::liquidFillMode() const {
+    return mLiquidFillMode.load(std::memory_order_acquire);
+}
+void PlacementState::setLiquidFillMode(int mode) {
+    if (mode != 1 && mode != 2) mode = 0;
+    mLiquidFillMode.store(mode, std::memory_order_release);
+}
+bool PlacementState::fillLockBlock() const {
+    return mFillLockBlock.load(std::memory_order_acquire);
+}
+void PlacementState::setFillLockBlock(bool lock) {
+    mFillLockBlock.store(lock, std::memory_order_release);
+}
+bool PlacementState::fillWithDestroy() const {
+    return mFillWithDestroy.load(std::memory_order_acquire);
+}
+void PlacementState::setFillWithDestroy(bool enabled) {
+    mFillWithDestroy.store(enabled, std::memory_order_release);
+}
+bool PlacementState::fillBacklog() const {
+    return mFillBacklog.load(std::memory_order_acquire);
+}
+void PlacementState::setFillBacklog(bool pending) {
+    mFillBacklog.store(pending, std::memory_order_release);
+}
+bool PlacementState::rangePrecisePlace() const {
+    return mRangePrecisePlace.load(std::memory_order_acquire);
+}
+void PlacementState::setRangePrecisePlace(bool precise) {
+    mRangePrecisePlace.store(precise, std::memory_order_release);
+}
+std::string PlacementState::rangeTargetBlock() const {
+    std::lock_guard lock{mRangeTargetBlockMutex};
+    return mRangeTargetBlock;
+}
+void PlacementState::setRangeTargetBlock(std::string name) {
+    std::lock_guard lock{mRangeTargetBlockMutex};
+    mRangeTargetBlock = std::move(name);
+}
+std::string PlacementState::fillLockedBlockName() const {
+    std::lock_guard lock{mFillLockedBlockMutex};
+    return mFillLockedBlockName;
+}
+void PlacementState::setFillLockedBlockName(std::string name) {
+    std::lock_guard lock{mFillLockedBlockMutex};
+    mFillLockedBlockName = std::move(name);
+}
+
 bool PlacementState::manualMode() const { return mManualMode.load(std::memory_order_acquire); }
 void PlacementState::setManualMode(bool manual) { mManualMode.store(manual, std::memory_order_release); }
 
@@ -188,6 +251,8 @@ void PlacementState::resetDimensionSession() {
     mNextPlaceAt.store(0, std::memory_order_release);
     mNextSwapAt.store(0, std::memory_order_release);
     mNextAutoPlacementSuppressionExpiry.store(0, std::memory_order_release);
+    mFillBacklog.store(false, std::memory_order_release);
+    setRangeTargetBlock({});
     {
         std::lock_guard lock(mSessionCacheMutex);
         mRecentPlacements.clear();
@@ -200,7 +265,11 @@ void PlacementState::resetDimensionSession() {
 void PlacementState::resetWorldSession() {
     mEnabled.store(false, std::memory_order_release);
     mRangeEnabled.store(false, std::memory_order_release);
+    mRangeDestroy.store(false, std::memory_order_release);
     mManualMode.store(false, std::memory_order_release);
+    mLiquidFillMode.store(0, std::memory_order_release);
+    mFillBacklog.store(false, std::memory_order_release);
+    setFillLockedBlockName({});
     resetDimensionSession();
 }
 

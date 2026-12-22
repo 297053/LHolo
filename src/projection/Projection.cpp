@@ -276,8 +276,34 @@ std::vector<RangeCandidate> queryMissingCellsInRange(
     return result;
 }
 
-std::optional<RangeCandidate> queryCurrentPlacementCandidate(BlockPos const& position, int dimension) {
-    std::optional<RangeCandidate> current;
+std::vector<RangeCandidate> queryRangeDestroyCellsInRange(
+    LocalPlayer& player, Vec3 const& center, float radius) {
+    std::vector<RangeCandidate> result;
+    detail::ProjectionSession::getInstance().withLockedState(
+        [&](detail::ProjectionState& state, detail::WorldWireframes&) {
+            if (!state.enabled || !state.structure) return;
+            if (!projectionWorldViewMatches(state, player)) return;
+            if (auto* selected=detail::selectedFileProjection(state))
+                result = detail::queryRangeDestroyProjectionCells(*selected, center, radius);
+        }
+    );
+    return result;
+}
+
+std::vector<BlockPos> filterProjectedCells(
+    LocalPlayer& player, std::vector<BlockPos> const& cells, bool lava) {
+    std::vector<BlockPos> result;
+    detail::ProjectionSession::getInstance().withLockedState(
+        [&](detail::ProjectionState& state, detail::WorldWireframes&) {
+            if (!state.enabled || !state.structure) return;
+            if (!projectionWorldViewMatches(state, player)) return;
+            result = detail::filterLiquidFillCells(state, cells, lava);
+        }
+    );
+    return result;
+}
+
+std::optional<RangeCandidate> queryCurrentPlacementCandidate(BlockPos const& position, int dimension) {    std::optional<RangeCandidate> current;
     detail::ProjectionSession::getInstance().withLockedState(
         [&](detail::ProjectionState& state, detail::WorldWireframes&) {
             if (!state.enabled || !state.structure || state.dimensionId != dimension) return;

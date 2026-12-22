@@ -93,6 +93,9 @@ HudContent readHudContent() {
         if (place::isManualMode() || place::getLocalPlacementMode() == place::LocalPlacementMode::Manual) data.placementMode = i18n::tr(TextKey::ModeManual);
         else if (place::isEnabled() || place::getLocalPlacementMode() == place::LocalPlacementMode::Easy) data.placementMode = i18n::tr(TextKey::ModeEasy);
         else if (place::isRangeEnabled() || place::getLocalPlacementMode() == place::LocalPlacementMode::Range) data.placementMode = i18n::tr(TextKey::ModeRange);
+        else if (place::isRangeDestroyEnabled()) data.placementMode = i18n::tr(TextKey::ModeRangeDestroy);
+        if (place::getLiquidFillMode() == place::LiquidFillMode::Water) data.placementMode = i18n::tr(TextKey::ModeFillWater);
+        else if (place::getLiquidFillMode() == place::LiquidFillMode::Lava) data.placementMode = i18n::tr(TextKey::ModeFillLava);
         result.projection = makeProjectionHud(settings, data);
     }
     if (materialEnabled) {

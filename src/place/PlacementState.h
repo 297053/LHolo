@@ -69,6 +69,35 @@ public:
     void setEnabled(bool enabled);
     [[nodiscard]] bool rangeEnabled() const;
     void setRangeEnabled(bool enabled);
+    [[nodiscard]] bool rangeDestroyEnabled() const;
+    void setRangeDestroyEnabled(bool enabled);
+    [[nodiscard]] int rangeDestroyStepMultiplier() const;
+    void setRangeDestroyStepMultiplier(int multiplier);
+    // Liquid fill mode: 0 off, 1 water, 2 lava. Fills projected liquid cells
+    // with the block held in the selected hotbar slot.
+    [[nodiscard]] int liquidFillMode() const;
+    void setLiquidFillMode(int mode);
+    [[nodiscard]] bool fillLockBlock() const;
+    void setFillLockBlock(bool lock);
+    [[nodiscard]] std::string fillLockedBlockName() const;
+    void setFillLockedBlockName(std::string name);
+    // Range placement accuracy: precise mode places one block per frame through
+    // an explicit transaction, so oriented blocks keep their exact face; fast
+    // mode places several blocks per frame through the vanilla build entry.
+    [[nodiscard]] bool rangePrecisePlace() const;
+    void setRangePrecisePlace(bool precise);
+    // Material the fast path is currently placing: it finishes that block type
+    // before switching hotbar slots, so interleaved materials cannot make the
+    // selection bounce between two slots forever.
+    [[nodiscard]] std::string rangeTargetBlock() const;
+    void setRangeTargetBlock(std::string name);
+    // Optional combination with range destruction: while fill mode finds a
+    // reachable liquid target, destruction pauses so the filler block is not
+    // broken and replaced again in the same area.
+    [[nodiscard]] bool fillWithDestroy() const;
+    void setFillWithDestroy(bool enabled);
+    [[nodiscard]] bool fillBacklog() const;
+    void setFillBacklog(bool pending);
     [[nodiscard]] bool manualMode() const;
     void setManualMode(bool manual);
     [[nodiscard]] int radius() const;
@@ -121,6 +150,13 @@ private:
 
     std::atomic_bool     mEnabled{false};
     std::atomic_bool     mRangeEnabled{false};
+    std::atomic_bool     mRangeDestroy{false};
+    std::atomic_int      mRangeDestroyStepMultiplier{2};
+    std::atomic_int      mLiquidFillMode{0};
+    std::atomic_bool     mFillLockBlock{false};
+    std::atomic_bool     mRangePrecisePlace{false};
+    std::atomic_bool     mFillWithDestroy{false};
+    std::atomic_bool     mFillBacklog{false};
     std::atomic_bool     mManualMode{false};
     std::atomic_int      mRadius{4};
     std::atomic_int      mLocalRadius{4};
@@ -147,6 +183,12 @@ private:
 
     mutable std::mutex mAimedProjectedBlockMutex;
     std::string mAimedProjectedBlock;
+
+    mutable std::mutex mFillLockedBlockMutex;
+    std::string mFillLockedBlockName;
+
+    mutable std::mutex mRangeTargetBlockMutex;
+    std::string mRangeTargetBlock;
 };
 
 } // namespace lholo::place::detail

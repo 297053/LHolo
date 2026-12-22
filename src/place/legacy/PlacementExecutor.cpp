@@ -16,6 +16,7 @@
 
 #include "place/legacy/PlacementExecutor.h"
 #include "place/AimedPlacementTarget.h"
+#include "place/PlaceHelper.h"
 
 #include "place/PlacementState.h"
 
@@ -52,19 +53,23 @@
 #include "mc/world/level/Tick.h"
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/block/BlockType.h"
+#include "mc/world/level/material/Material.h"
 #include "mc/deps/nbt/ByteTag.h"
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/deps/nbt/IntTag.h"
 #include "mc/deps/nbt/StringTag.h"
 #include "mc/deps/nbt/Tag.h"
+#include "mc/util/BlockUtils.h"
 
 #include <Windows.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#include <vector>
 
 namespace lholo::place {
 
@@ -94,6 +99,10 @@ constexpr std::uint64_t kSwapRetryMs = 200;
 // changing the player's aim invalidates the cache immediately.
 constexpr int           kRangePlanBudgetPerTick = 16;
 constexpr std::uint64_t kFailedPlanCacheMs      = 250;
+
+// The block face sent with the break request. The server resolves destruction
+// from the block position, so any valid face works; Down (0) is the simplest.
+constexpr uchar kBreakFace = 0;
 
 bool recentlyPlaced(BlockPos const& cell, std::uint64_t now) {
     return placementState().recentPlacementActive(packPlacementCell(cell.x, cell.y, cell.z), now);
@@ -253,9 +262,21 @@ struct ProjectionTarget {
     Vec3         clickPos{};  // Exact click point; chosen to reproduce the ghost.
 };
 
-bool placeBlock(LocalPlayer& player, ProjectionTarget const& target, int slot, ItemStack const& item) {
+bool canPlaceIntoCell(BlockSource& region, BlockPos const& cell, Block const& ghost) {
+    auto const& actual = region.getBlock(cell);
+    return actual.isAir()
+        || (actual.getBlockType().mMaterial->mLiquid && !ghost.getBlockType().mMaterial->mLiquid);
+}
+
+bool placeBlock(
+    LocalPlayer&           player,
+    ProjectionTarget const& target,
+    int                    slot,
+    ItemStack const&       item,
+    bool                   throttle = true
+) {
     auto& region = player.getDimensionBlockSource();
-    if (!region.getBlock(target.cell).isAir()) return false;
+    if (!canPlaceIntoCell(region, target.cell, *target.block)) return false;
 
     // Server-authoritative placement: build an ItemUseInventoryTransaction and
     // deliver it through the client's packet sender (LoopbackPacketSender in
@@ -305,7 +326,7 @@ bool placeBlock(LocalPlayer& player, ProjectionTarget const& target, int slot, I
     auto client = ll::service::getClientInstance();
     if (!client) return false;
     client->getPacketSender().sendToServer(packet);
-    placementState().setNextPlaceAt(GetTickCount64() + kMinSendIntervalMs);
+    if (throttle) placementState().setNextPlaceAt(GetTickCount64() + kMinSendIntervalMs);
     return true;
 }
 
@@ -483,7 +504,7 @@ bool resolveOrientedPlacement(
     int                     itemAux,
     ProjectionTarget&       out
 ) {
-    if (!region.getBlock(cell).isAir()) return false;
+    if (!canPlaceIntoCell(region, cell, ghost)) return false;
 
     Block const* expectedDoorUpper = nullptr;
     bool const   isDoor = isTwoBlockDoor(ghost);
@@ -550,7 +571,11 @@ bool resolveOrientedPlacement(
             // target cell, so a slab-next-to-slab must not skip it.
             bool const verticalSupport = sf == static_cast<uchar>(Facing::Name::Down)
                 || sf == static_cast<uchar>(Facing::Name::Up);
-            if (support.isAir() || (verticalSupport && wouldMergeClickedSlab(ghost, support))) continue;
+            // Liquids are replaceable targets, not supports. Coral fans, buttons
+            // and trapdoors cannot be clicked as supports either.
+            if (support.isAir() || support.getBlockType().mMaterial->mLiquid
+                || block::cannotSupportPlacement(support.getTypeName())
+                || (verticalSupport && wouldMergeClickedSlab(ghost, support))) continue;
 
             uchar const face = oppositeFace(sf);
             bool matched = false;
@@ -588,76 +613,474 @@ bool resolveOrientedPlacement(
     return searchCurrentRotation(out);
 }
 
-void tickRangePlaceImpl(LocalPlayer& player, PlacementContext const& placementContext) {
+// Range destruction runs every client frame. Up to N distinct targets (1, 2, 4,
+// 8, 16 or 32) are advanced in the same frame. GameMode keeps a single
+// break-progress slot, so each target's position/progress is saved and restored
+// around its vanilla advance; the post-break cooldown is cleared so the frame's
+// extra advances are not rejected. This is the mining-clock multiplier: the
+// client advances N targets per frame instead of one, and 1 keeps vanilla speed.
+constexpr int kMaxRangeDestroyTargetsPerFrame = 32;
+
+struct RangeDestroySlot {
+    BlockPos pos;
+    float    progress{0.0f};
+};
+
+std::array<std::optional<RangeDestroySlot>, kMaxRangeDestroyTargetsPerFrame> sActiveBreaks;
+// Single vanilla-style target, used when the multi-target machinery is off.
+std::optional<BlockPos> sVanillaBreak;
+
+void tickRangeDestroyImpl(LocalPlayer& player) {
+    auto* gameMode = player.mGameMode.get();
+    if (!gameMode) return;
+
+    auto&      region = player.getDimensionBlockSource();
+    Vec3 const playerPos = player.getPosition();
+    Vec3 const eyePos    = player.getEyePos();
+    float const reach    = player.getPickRange();
+    float const reachSq  = reach * reach;
+    int const targetCount =
+        std::clamp(placementState().rangeDestroyStepMultiplier(), 1, kMaxRangeDestroyTargetsPerFrame);
+
+    auto const candidates = projection::queryRangeDestroyCellsInRange(
+        player, playerPos, static_cast<float>(placementState().radius())
+    );
+
+    auto const stillTargeted = [&](BlockPos const& pos) {
+        for (auto const& c : candidates)
+            if (c.x == pos.x && c.y == pos.y && c.z == pos.z) return true;
+        return false;
+    };
+
+    auto const inReach = [&](BlockPos const& cell) {
+        Vec3 const center{cell.x + 0.5f, cell.y + 0.5f, cell.z + 0.5f};
+        float const dx = center.x - eyePos.x;
+        float const dy = center.y - eyePos.y;
+        float const dz = center.z - eyePos.z;
+        return dx * dx + dy * dy + dz * dz <= reachSq;
+    };
+
+    // Restore a target's break state and drop the cooldown left by the previous
+    // block, so several targets can advance during the same client frame.
+    auto const prepare = [&](BlockPos const& pos, float progress) {
+        gameMode->mDestroyBlockPos    = pos;
+        gameMode->mDestroyProgress    = progress;
+        gameMode->mOldDestroyProgress = progress;
+        gameMode->mNoDestroyUntil     = std::chrono::steady_clock::time_point{};
+    };
+
+    int budget = targetCount;
+
+    // Plain vanilla breaking: one target, GameMode owns its progress and the
+    // block-to-block cooldown is left untouched. Speed 1 asks for exactly this,
+    // and destruction coupled to range placement uses it too, so cleanup after a
+    // misplaced block advances at normal mining speed instead of the multi-target
+    // clock. No per-target slots, no cooldown reset.
+    bool const vanillaSingle = placementState().rangeDestroyStepMultiplier() == 1
+        || (placementState().rangeEnabled() && placementState().rangeDestroyEnabled());
+    if (vanillaSingle) {
+        for (auto& slot : sActiveBreaks) slot.reset();
+        auto const valid = [&](BlockPos const& pos) {
+            return stillTargeted(pos) && !region.getBlock(pos).isAir() && inReach(pos);
+        };
+        if (sVanillaBreak && !valid(*sVanillaBreak)) sVanillaBreak.reset();
+        bool starting = false;
+        if (!sVanillaBreak) {
+            for (auto const& cand : candidates) {
+                BlockPos const cell{cand.x, cand.y, cand.z};
+                if (!valid(cell)) continue;
+                sVanillaBreak = cell;
+                starting = true;
+                break;
+            }
+        }
+        if (!sVanillaBreak) return;
+        bool hasDestroyed = false;
+        if (starting) {
+            gameMode->mDestroyProgress    = 0.0f;
+            gameMode->mOldDestroyProgress = 0.0f;
+            gameMode->startDestroyBlock(*sVanillaBreak, kBreakFace, hasDestroyed);
+        } else {
+            gameMode->continueDestroyBlock(*sVanillaBreak, kBreakFace, playerPos, hasDestroyed);
+        }
+        if (hasDestroyed || region.getBlock(*sVanillaBreak).isAir()) sVanillaBreak.reset();
+        return;
+    }
+    sVanillaBreak.reset();
+
+    // 1) Advance the breaks already in progress.
+    for (auto& slot : sActiveBreaks) {
+        if (budget <= 0) break;
+        if (!slot) continue;
+        BlockPos const pos = slot->pos;
+        if (!stillTargeted(pos) || region.getBlock(pos).isAir() || !inReach(pos)) {
+            slot.reset();
+            continue;
+        }
+
+        prepare(pos, slot->progress);
+        bool hasDestroyed = false;
+        gameMode->continueDestroyBlock(pos, kBreakFace, playerPos, hasDestroyed);
+        --budget;
+        if (hasDestroyed || region.getBlock(pos).isAir()) {
+            slot.reset();
+            continue;
+        }
+        slot->progress = gameMode->mDestroyProgress;
+    }
+
+    // 2) Start new targets with the remaining budget, nearest first.
+    for (auto const& cand : candidates) {
+        if (budget <= 0) break;
+        BlockPos const cell{cand.x, cand.y, cand.z};
+        if (region.getBlock(cell).isAir() || !inReach(cell)) continue;
+        bool const alreadyActive = std::any_of(sActiveBreaks.begin(), sActiveBreaks.end(), [&](auto const& slot) {
+            return slot && slot->pos.x == cell.x && slot->pos.y == cell.y && slot->pos.z == cell.z;
+        });
+        if (alreadyActive) continue;
+        auto const freeSlot =
+            std::find_if(sActiveBreaks.begin(), sActiveBreaks.end(), [](auto const& slot) { return !slot; });
+        if (freeSlot == sActiveBreaks.end()) break;
+
+        prepare(cell, 0.0f);
+        bool hasDestroyed = false;
+        gameMode->startDestroyBlock(cell, kBreakFace, hasDestroyed);
+        --budget;
+        if (!hasDestroyed && !region.getBlock(cell).isAir()) {
+            *freeSlot = RangeDestroySlot{cell, gameMode->mDestroyProgress};
+        }
+    }
+}
+
+void tickRangeDestroyInternal() {
+    auto client = ll::service::getClientInstance();
+    if (!client) return;
+    auto* player = client->getLocalPlayer();
+    if (!player || !placementState().rangeDestroyEnabled()) return;
+    // Fill mode owns the nearest liquid cells; breaking a filler block while the
+    // liquid backlog is still being placed would only create a fill/break loop.
+    if (placementState().fillBacklog()) return;
+    tickRangeDestroyImpl(*player);
+}
+
+// Vanilla build entry. It places with whatever is currently in hand, so the
+// caller must have selected the right hotbar slot on an earlier frame; in return
+// it really places several targets per frame, while the hand-written transaction
+// above is only applied once per tick by the server. Any block it scatters
+// outside the blueprint is cleaned up by range destruction running alongside
+// (the "place with destroy" switch), which only breaks cells that differ from
+// the projection.
+bool placeBlockVanilla(LocalPlayer& player, ProjectionTarget const& target) {
+    auto* gameMode = player.mGameMode.get();
+    if (!gameMode) return false;
+    gameMode->mLastBuildTime    = std::chrono::steady_clock::time_point{};
+    gameMode->buildingTickDelay = std::chrono::milliseconds{0};
+    gameMode->startBuildBlock(target.at, target.face, HandSlot::Mainhand);
+    bool const placed = gameMode->buildBlock(target.at, target.face, HandSlot::Mainhand, false);
+    gameMode->stopBuildBlock();
+    return placed;
+}
+
+void tickRangePlaceImpl(LocalPlayer& player, PlacementContext const& placementContext, int budget) {
     auto const now = GetTickCount64();
     Vec3 const center = player.getPosition();
     float const radius = static_cast<float>(placementState().radius());
     auto& region = player.getDimensionBlockSource();
 
     auto candidates = projection::queryMissingCellsInRange(player, center, radius);
+    // Equal-distance cells come back in an arbitrary order. Picking only the
+    // first candidate every frame made the hotbar slot bounce between two
+    // materials that interleave in that order, so nothing was ever placed. Sort
+    // once and work through a single material at a time instead.
+    std::stable_sort(candidates.begin(), candidates.end(), projection::RangeCandidateOrder{center});
     bool const suppressionsActive = placementState().autoPlacementSuppressionsActive(now);
     auto const inventorySnapshot = snapshotInventory(player);
     int plannedCandidates = 0;
-    for (auto const& cand : candidates) {
-        BlockPos const cell{cand.x, cand.y, cand.z};
+    int placed = 0;
+    // Precise mode places one block per frame through the explicit transaction,
+    // which keeps the requested face and click point, so stairs, logs and other
+    // oriented blocks come out correctly. Fast mode trades that guarantee for
+    // several blocks per frame.
+    bool const precise = placementState().rangePrecisePlace() || placementState().manualMode();
 
-        // Real-world occupancy guard: if a block already occupies this cell in
-        // the world, skip it immediately. This skips already-placed blocks,
-        // waterlogged blocks whose solid body is in place, and saves expensive
-        // inventory scans, hashing, and placement resolution.
-        if (!region.getBlock(cell).isAir()) continue;
+    // Place cells of `material`; empty means "pick the first placeable material
+    // and keep it for the rest of this frame". Returns false when the frame must
+    // end because a hotbar switch or inventory swap was just scheduled.
+    auto const runPass = [&](std::string& material) -> bool {
+        for (auto const& cand : candidates) {
+            if (placed >= budget) return true;
+            BlockPos const cell{cand.x, cand.y, cand.z};
 
-        // Empty suppression state takes one branch for the entire candidate
-        // batch; hash lookups happen only during an active ten-second window.
-        if (suppressionsActive
-            && placementState().autoPlacementSuppressed(packPlacementCell(cell.x, cell.y, cell.z), now)) {
-            continue;
+            // Real-world occupancy guard: skip an existing solid body, but retain
+            // replaceable liquid cells so underwater ghosts remain placeable.
+            if (!canPlaceIntoCell(region, cell, *cand.block)) continue;
+
+            // Empty suppression state takes one branch for the entire candidate
+            // batch; hash lookups happen only during an active ten-second window.
+            if (suppressionsActive
+                && placementState().autoPlacementSuppressed(
+                    packPlacementCell(cell.x, cell.y, cell.z), now
+                )) {
+                continue;
+            }
+
+            // Skip cells placed a moment ago until the server applies them, so a
+            // cell is never placed twice mid-round-trip (the slab double-place).
+            if (recentlyPlaced(cell, now)) continue;
+
+            std::string const name{cand.block->getTypeName()};
+            if (!material.empty() && name != material) continue;
+
+            auto const found = findItemSlot(inventorySnapshot, *cand.block);
+            if (found.slot < 0) continue;
+
+            FailedPlanKey const failedKey =
+                makeFailedPlanKey(placementContext, cell, *cand.block, found.item->getAuxValue());
+            if (isFailedPlanCached(failedKey, now)) continue;
+            if (plannedCandidates >= kRangePlanBudgetPerTick) return true;
+            ++plannedCandidates;
+
+            // Use the actual inventory stack's aux value for the same prediction
+            // the server will perform. Reject impossible placements before sending.
+            ProjectionTarget target;
+            if (!resolveOrientedPlacement(
+                    player,
+                    region,
+                    placementContext,
+                    cell,
+                    *cand.block,
+                    found.item->getAuxValue(),
+                    target
+                )) {
+                cacheFailedPlan(failedKey, now);
+                continue;
+            }
+
+            if (found.slot >= kHotbarSlots) {
+                // Back off a rejected swap; see sendInventorySwap and the same
+                // logic in tickEasyPlaceImpl.
+                if (now < placementState().nextSwapAt()) continue;
+                auto& inventory = player.getInventory();
+                int const hotbarSlot = chooseHotbarSwapTarget(player);
+                auto const& toItem = inventory.getItem(hotbarSlot);
+                sendInventorySwap(found.slot, hotbarSlot, *found.item, toItem);
+                placementState().setNextSwapAt(now + kSwapRetryMs);
+                return false;
+            }
+            // Select first, place on a later frame: switching the hotbar slot and
+            // placing in the same frame races the selection sync, so the server
+            // would resolve the transaction against the previously held item.
+            if (found.slot != player.getSelectedItemSlot()) {
+                player.setSelectedSlot(found.slot);
+                material = name;
+                return false;
+            }
+            material = name;
+
+            // No clickable support: the planner fell back to clicking the target
+            // air cell itself (at == cell). The vanilla build entry resolves that
+            // click through its own context and drops an extra block below the
+            // target even when it is the only placement of the frame, so these
+            // cells always use the explicit transaction, whose mPos/mFace fix the
+            // landing cell exactly. They keep their own frame because the server
+            // applies only one hand-written transaction per tick; supported cells
+            // continue with the fast build entry and its multi-block budget.
+            bool const airPlace =
+                target.at.x == cell.x && target.at.y == cell.y && target.at.z == cell.z;
+            if (!precise && airPlace && placed > 0) return true;
+
+            bool const ok = (precise || airPlace)
+                ? placeBlock(player, target, found.slot, *found.item, false)
+                : placeBlockVanilla(player, target);
+            if (!ok) {
+                cacheFailedPlan(failedKey, now);
+                continue;
+            }
+            markPlaced(cell, now);
+            ++placed;
+            if (!precise && airPlace) return true;
         }
+        return true;
+    };
 
-        // Skip cells placed a moment ago until the server applies them, so a
-        // cell is never placed twice mid-round-trip (the slab double-place).
-        if (recentlyPlaced(cell, now)) continue;
+    // Finish the material selected on an earlier frame before switching, so a
+    // freshly broken cell of that material is refilled instead of being starved
+    // by other materials in the candidate order.
+    std::string material = placementState().rangeTargetBlock();
+    if (!material.empty()) {
+        bool const completed = runPass(material);
+        if (!completed || placed > 0) {
+            placementState().setRangeTargetBlock(material);
+            return;
+        }
+        placementState().setRangeTargetBlock({});
+    }
+    std::string fresh;
+    runPass(fresh);
+    placementState().setRangeTargetBlock(fresh);
+}
 
-        auto const found = findItemSlot(inventorySnapshot, *cand.block);
-        if (found.slot < 0) continue;
+// Liquid fill: projected water/lava cells are replaced by the block held in the
+// selected hotbar slot, so survival players can drain liquids that cannot be
+// mined and then break the filled blocks with range destruction. Only source
+// blocks are targets: replacing a source makes the flowing liquid it feeds
+// recede by itself, so time is not spent chasing every flowing cell and the
+// fill never spreads more flowing liquid.
+bool isFillTargetLiquid(Block const& block, LiquidFillMode mode) {
+    if (!block.getBlockType().mMaterial->mLiquid) return false;
+    if (!BlockUtils::isLiquidSource(block)) return false;
+    auto const key = block::materialKey(block.getTypeName());
+    if (mode == LiquidFillMode::Water) return key == "minecraft:water";
+    if (mode == LiquidFillMode::Lava) return key == "minecraft:lava";
+    return false;
+}
+
+// A fill block is any inventory item that places a non-liquid block.
+Block const* fillBlockOf(ItemStack const& item) {
+    if (item.isNull() || !block::hasUsableItem(item)) return nullptr;
+    auto const* block = item.getBlockForRendering();
+    if (!block || block->getBlockType().mMaterial->mLiquid) return nullptr;
+    return block;
+}
+
+void tickLiquidFillImpl(LocalPlayer& player, PlacementContext const& placementContext, int budget) {
+    auto const mode = getLiquidFillMode();
+    if (mode == LiquidFillMode::Off) return;
+
+    auto& state = placementState();
+    auto const now = GetTickCount64();
+    auto& region = player.getDimensionBlockSource();
+    auto& inventory = player.getInventory();
+    int slot = player.getSelectedItemSlot();
+    ItemStack const* held = &inventory.getItem(slot);
+    Block const* ghost = fillBlockOf(*held);
+    std::string const locked = state.fillLockBlock() ? state.fillLockedBlockName() : std::string{};
+    if (ghost && !locked.empty() && ghost->getTypeName() != locked) ghost = nullptr;
+
+    // Auto-select a filler block like range placement does, so a liquid exposed
+    // by range destruction is filled immediately instead of waiting for the
+    // player to find a block by hand. A usable held block always wins; otherwise
+    // prefer another hotbar slot (a plain slot switch) and only fall back to a
+    // server-synced swap when the block is still in the backpack.
+    if (!ghost) {
+        int foundSlot = -1;
+        for (int s = 0; s < kInventorySlots; ++s) {
+            if (s == player.getSelectedItemSlot()) continue;
+            auto const* block = fillBlockOf(inventory.getItem(s));
+            if (!block) continue;
+            if (!locked.empty() && block->getTypeName() != locked) continue;
+            foundSlot = s;
+            if (s < kHotbarSlots) break;
+        }
+        if (foundSlot < 0) {
+            state.setFillBacklog(false);
+            return;
+        }
+        if (foundSlot >= kHotbarSlots) {
+            if (now < state.nextSwapAt()) return;
+            int const hotbarSlot = chooseHotbarSwapTarget(player);
+            sendInventorySwap(
+                foundSlot, hotbarSlot, inventory.getItem(foundSlot), inventory.getItem(hotbarSlot)
+            );
+            state.setNextSwapAt(now + kSwapRetryMs);
+            return;
+        }
+        slot = foundSlot;
+        // The build entry places the held item, so stop after switching slots
+        // and fill on the next frame once the selection has settled.
+        player.setSelectedSlot(slot);
+        return;
+    }
+
+    // Locked fill records the first block type actually used, so automatic
+    // selection can only pick that same block from then on.
+    if (state.fillLockBlock() && locked.empty()) state.setFillLockedBlockName(ghost->getTypeName());
+
+    int const radius = state.radius();
+    Vec3 const center = player.getPosition();
+    int const r = radius + 1;
+    int const minX = static_cast<int>(std::floor(center.x)) - r;
+    int const maxX = static_cast<int>(std::floor(center.x)) + r;
+    int const minY = static_cast<int>(std::floor(center.y)) - r;
+    int const maxY = static_cast<int>(std::floor(center.y)) + r;
+    int const minZ = static_cast<int>(std::floor(center.z)) - r;
+    int const maxZ = static_cast<int>(std::floor(center.z)) + r;
+    float const r2 = static_cast<float>(radius) * static_cast<float>(radius);
+
+    std::vector<BlockPos> liquids;
+    for (int y = minY; y <= maxY; ++y) {
+        for (int z = minZ; z <= maxZ; ++z) {
+            for (int x = minX; x <= maxX; ++x) {
+                float const dx = static_cast<float>(x) + 0.5f - center.x;
+                float const dy = static_cast<float>(y) + 0.5f - center.y;
+                float const dz = static_cast<float>(z) + 0.5f - center.z;
+                if (dx * dx + dy * dy + dz * dz > r2) continue;
+                BlockPos const cell{x, y, z};
+                if (isFillTargetLiquid(region.getBlock(cell), mode)) liquids.push_back(cell);
+            }
+        }
+    }
+    if (liquids.empty()) {
+        state.setFillBacklog(false);
+        return;
+    }
+
+    auto projected = projection::filterProjectedCells(player, liquids, mode == LiquidFillMode::Lava);
+    auto const distanceSquared = [&](BlockPos const& p) {
+        float const dx = static_cast<float>(p.x) + 0.5f - center.x;
+        float const dy = static_cast<float>(p.y) + 0.5f - center.y;
+        float const dz = static_cast<float>(p.z) + 0.5f - center.z;
+        return dx * dx + dy * dy + dz * dz;
+    };
+    std::sort(projected.begin(), projected.end(), [&](BlockPos const& a, BlockPos const& b) {
+        return distanceSquared(a) < distanceSquared(b);
+    });
+
+    // Range destruction is paused only while a liquid target is within reach.
+    // Distant targets wait for the player to walk over, so destruction is not
+    // starved by liquids the fill mode could not touch anyway.
+    Vec3 const eye = player.getEyePos();
+    float const reachSquared = placementContext.reachSquared;
+    bool reachableTarget = false;
+    for (auto const& cell : projected) {
+        if (reachableTarget) break;
+        float const dx = static_cast<float>(cell.x) + 0.5f - eye.x;
+        float const dy = static_cast<float>(cell.y) + 0.5f - eye.y;
+        float const dz = static_cast<float>(cell.z) + 0.5f - eye.z;
+        reachableTarget = dx * dx + dy * dy + dz * dz <= reachSquared;
+    }
+    state.setFillBacklog(reachableTarget);
+    if (projected.empty()) return;
+
+    int placed = 0;
+    for (auto const& cell : projected) {
+        if (!isFillTargetLiquid(region.getBlock(cell), mode)) continue;
+        if (!canPlaceIntoCell(region, cell, *ghost)) continue;
 
         FailedPlanKey const failedKey =
-            makeFailedPlanKey(placementContext, cell, *cand.block, found.item->getAuxValue());
+            makeFailedPlanKey(placementContext, cell, *ghost, held->getAuxValue());
         if (isFailedPlanCached(failedKey, now)) continue;
-        if (plannedCandidates >= kRangePlanBudgetPerTick) return;
-        ++plannedCandidates;
 
-        // Use the actual inventory stack's aux value for the same prediction
-        // the server will perform. Reject impossible placements before sending.
         ProjectionTarget target;
         if (!resolveOrientedPlacement(
-                player,
-                region,
-                placementContext,
-                cell,
-                *cand.block,
-                found.item->getAuxValue(),
-                target
-            )) {
+                player, region, placementContext, cell, *ghost, held->getAuxValue(), target)) {
             cacheFailedPlan(failedKey, now);
             continue;
         }
-
-        if (found.slot >= kHotbarSlots) {
-            // Back off a rejected swap; see sendInventorySwap and the same
-            // logic in tickEasyPlaceImpl.
-            if (now < placementState().nextSwapAt()) continue;
-            auto& inventory = player.getInventory();
-            int const hotbarSlot = chooseHotbarSwapTarget(player);
-            auto const& toItem = inventory.getItem(hotbarSlot);
-            sendInventorySwap(found.slot, hotbarSlot, *found.item, toItem);
-            placementState().setNextSwapAt(now + kSwapRetryMs);
-            return;
-        }
-        player.setSelectedSlot(found.slot);
-        if (placeBlock(player, target, found.slot, *found.item)) {
+        // Same unsupported-cell rule as range placement: a click on the air cell
+        // itself makes the build entry drop an extra block below, so it goes
+        // through the explicit transaction and occupies its own frame.
+        bool const airPlace =
+            target.at.x == cell.x && target.at.y == cell.y && target.at.z == cell.z;
+        if (airPlace && placed > 0) return;
+        bool const ok = airPlace
+            ? placeBlock(player, target, slot, *held, false)
+            : placeBlockVanilla(player, target);
+        if (ok) {
             markPlaced(cell, now);
-            return;
+            ++placed;
+            if (airPlace || placed >= budget) return;
+            continue;
         }
         cacheFailedPlan(failedKey, now);
     }
@@ -684,7 +1107,9 @@ void tickEasyPlaceImpl() {
 
     bool const placementActive = placementState().enabled()
         || placementState().manualMode()
-        || placementState().rangeEnabled();
+        || placementState().rangeEnabled()
+        || placementState().rangeDestroyEnabled()
+        || getLiquidFillMode() != LiquidFillMode::Off;
     bool const showProjectedBlockName = structure::shouldShowProjectedBlockName();
     if (!placementActive && !showProjectedBlockName) {
         updateAimedProjectedBlock(nullptr);
@@ -705,12 +1130,26 @@ void tickEasyPlaceImpl() {
     auto target = findAimedPlacementTarget(*player, origin, dir, pickRange);
     updateAimedProjectedBlock(showProjectedBlockName && target ? target->block : nullptr);
     if (!placementActive) return;
+    // Range destruction is advanced from the ClientInstance control frame; do
+    // not let the legacy placement throttle or candidate paths run while it is
+    // the active assisted-placement mode. Fill mode may run alongside it, since
+    // the two touch different cells and destruction pauses itself while fill
+    // still has a reachable liquid target.
+    if (placementState().rangeDestroyEnabled() && getLiquidFillMode() == LiquidFillMode::Off) return;
     PlacementContext const placementContext = makePlacementContext(origin, dir, pickRange);
     if (tickNow < placementState().nextPlaceAt()) return;
 
     // Range placement scans everything within the configured radius.
+    if (getLiquidFillMode() != LiquidFillMode::Off) {
+        // Liquid fill is driven by the client control frame together with range
+        // placement, so several liquid sources can be filled per frame.
+        return;
+    }
     if (placementState().rangeEnabled()) {
-        tickRangePlaceImpl(*player, placementContext);
+        // Automatic range placement is driven by the client control frame so a
+        // frame can place several targets; the world tick only keeps the manual
+        // (right-button) variant, which is press-driven and stays single-shot.
+        if (placementState().manualMode()) tickRangePlaceImpl(*player, placementContext, 1);
         return;
     }
 
@@ -789,6 +1228,38 @@ ManualTargetStatus manualTargetStatusUnderCrosshair(LocalPlayer& player) {
 
 void tickEasyPlace() {
     tickEasyPlaceImpl();
+}
+
+void tickRangePlace() {
+    auto client = ll::service::getClientInstance();
+    if (!client) return;
+    auto* player = client->getLocalPlayer();
+    if (!player) return;
+    bool const fill = getLiquidFillMode() != LiquidFillMode::Off;
+    // Manual range placement stays on the world tick because it follows the
+    // right-button press state; automatic range placement and liquid fill both
+    // run per control frame so a frame can place several targets.
+    if (!fill && (!placementState().rangeEnabled() || placementState().manualMode())) return;
+    if (!client->isInGameInputEnabled()) return;
+    Vec3 const origin = player->getEyePos();
+    Vec3 const rawDir = player->getViewVector(1.0f);
+    float const length = std::sqrt(rawDir.x * rawDir.x + rawDir.y * rawDir.y + rawDir.z * rawDir.z);
+    if (length <= 0.0f) return;
+    Vec3 const dir{rawDir.x / length, rawDir.y / length, rawDir.z / length};
+    PlacementContext const context = makePlacementContext(origin, dir, player->getPickRange());
+    // Reuses the range-destruction speed setting, which already means "targets
+    // advanced per frame". Precise mode is genuinely one block per frame so each
+    // oriented block keeps the face the planner chose.
+    int const multiplier = std::clamp(placementState().rangeDestroyStepMultiplier(), 1, 32);
+    int const budget = placementState().rangePrecisePlace() ? 1 : multiplier;
+    if (fill) tickLiquidFillImpl(*player, context, budget);
+    else tickRangePlaceImpl(*player, context, budget);
+}
+
+void tickRangeDestroy() {
+    // The frame driver lives in the anonymous namespace; expose it here so the
+    // public detail::tickRangeDestroy symbol keeps external linkage.
+    tickRangeDestroyInternal();
 }
 
 } // namespace lholo::place::detail

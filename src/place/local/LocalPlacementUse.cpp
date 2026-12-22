@@ -184,7 +184,8 @@ PlacementUseResult usePlacementItem(Player& player, BlockSource& region, BlockPo
         if (upper && directions[side].y != -1) continue;
         BlockPos const at = cell + directions[side];
         auto const& clicked = region.getBlock(at);
-        if (clicked.isAir() || clicked.getBlockType().isInteractiveBlock()) continue;
+        if (clicked.isAir() || clicked.getBlockType().isInteractiveBlock()
+            || block::cannotSupportPlacement(clicked.getTypeName())) continue;
         if (directions[side].y != 0 && target.getBlockType().isSlabBlock()
             && &clicked.getBlockType() == &target.getBlockType()) continue;
         auto const hit = (cell.center() + at.center()) * 0.5f;

@@ -55,7 +55,7 @@ export function createPreviewSettings(emit: (name: string, value: unknown) => vo
       if (i.context === state.context) {
         if (i.action === 'set' && i.field && state.values[i.field] === i.expected) {
           const mode = Number(i.value);
-          if (i.field !== 'activeMode' || mode === 0 || (mode >= 4 ? state.localRangeAvailable : state.consent)) {
+          if (i.field !== 'activeMode' || mode === 0 || (mode >= 4 && mode <= 6 ? state.localRangeAvailable : state.consent)) {
             Object.assign(state.values, {[i.field]: i.value}); state.accepted = true;
             if (i.field === 'language') emit('lholo:menu-labels', labels());
           }

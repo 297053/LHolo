@@ -76,6 +76,14 @@ ProjectionQuery queryProjection(LocalPlayer& player, BlockPos const& worldPos, b
 
 std::vector<RangeCandidate> queryMissingCellsInRange(
     LocalPlayer& player, Vec3 const& center, float radius, bool localPlacement = false);
+std::vector<RangeCandidate> queryRangeDestroyCellsInRange(
+    LocalPlayer& player, Vec3 const& center, float radius);
+// Liquid fill: keep only the world cells covered by a loaded projection bounding
+// box whose blueprint cell is not the same liquid. `lava` selects the liquid
+// kind being filled, so a designed water pool is never filled with the held
+// block while looking for lava (and vice versa).
+std::vector<BlockPos> filterProjectedCells(
+    LocalPlayer& player, std::vector<BlockPos> const& cells, bool lava);
 std::optional<RangeCandidate> queryCurrentPlacementCandidate(BlockPos const& position, int dimension);
 
 } // namespace lholo::projection

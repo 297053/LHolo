@@ -40,6 +40,11 @@ Block const* placementBlock(Block const* body, Block const* liquid, bool localPl
     return block;
 }
 
+bool isTargetLiquidBlock(Block const& block, bool lava) {
+    if (!block.getBlockType().mMaterial->mLiquid) return false;
+    return block::materialKey(block.getTypeName()) == (lava ? "minecraft:lava" : "minecraft:water");
+}
+
 } // namespace
 
 ProjectionQuery queryProjectionCell(
@@ -92,7 +97,7 @@ std::vector<RangeCandidate> queryMissingProjectionCells(
         if (correction != CorrectionState::Missing && !block::isDoubleSlab(*block)) return;
         result.push_back({x, y, z, block, cell->block && cell->liquid && cell->block != cell->liquid});
     };
-    if (r <= 4) {
+    if (r <= 6) {
         for (int y = minY; y <= maxY; ++y) {
             for (int z = minZ; z <= maxZ; ++z) {
                 for (int x = minX; x <= maxX; ++x) {
@@ -120,6 +125,85 @@ std::vector<RangeCandidate> queryMissingProjectionCells(
                     structure.renderBlocks[index], structure, state.cachedMirror, state.cachedRotation);
                 append(static_cast<int>(origin[0] + cell.x), static_cast<int>(origin[1] + cell.y),
                        static_cast<int>(origin[2] + cell.z), correction);
+            }
+        }
+    }
+    std::sort(result.begin(), result.end(), order);
+    return result;
+}
+
+std::vector<BlockPos> filterLiquidFillCells(
+    ProjectionState const&       root,
+    std::vector<BlockPos> const& cells,
+    bool                         lava
+) {
+    std::vector<BlockPos> result;
+    if (cells.empty()) return result;
+
+    // A blueprint cell that already expects this liquid is complete once the
+    // world matches it; filling it would fight the design instead of draining.
+    auto const expectsLiquid = [lava](ProjectionState const& file, ProjectionWorldLookup::Key const& key) {
+        if (!file.worldLookup) return false;
+        auto const cell = file.worldLookup->cellAt(key);
+        if (!cell) return false;
+        auto const* expected = cell->block ? cell->block : cell->liquid;
+        return expected && isTargetLiquidBlock(*expected, lava);
+    };
+    auto const insideBox = [](ProjectionState const& file, ProjectionWorldLookup::Key const& key) {
+        return file.worldLookup && file.worldLookup->localCellAt(key).has_value();
+    };
+
+    result.reserve(cells.size());
+    for (auto const& cell : cells) {
+        ProjectionWorldLookup::Key const key{cell.x, cell.y, cell.z};
+        // Single-file sessions keep the projection on the root state, while
+        // independent files each own a lookup; check both so a file selection
+        // never hides the fill area.
+        bool inside = insideBox(root, key);
+        bool blueprintLiquid = expectsLiquid(root, key);
+        for (auto const& file : root.files) {
+            if (!file) continue;
+            inside = inside || insideBox(*file, key);
+            blueprintLiquid = blueprintLiquid || expectsLiquid(*file, key);
+        }
+        if (inside && !blueprintLiquid) result.push_back(cell);
+    }
+    return result;
+}
+
+std::vector<RangeCandidate> queryRangeDestroyProjectionCells(
+    ProjectionState const& state,
+    Vec3 const&            center,
+    float                  radius
+) {
+    std::vector<RangeCandidate> result;
+    int const r = static_cast<int>(std::ceil(radius));
+    int const minX = static_cast<int>(std::floor(center.x)) - r;
+    int const maxX = static_cast<int>(std::floor(center.x)) + r;
+    int const minY = static_cast<int>(std::floor(center.y)) - r;
+    int const maxY = static_cast<int>(std::floor(center.y)) + r;
+    int const minZ = static_cast<int>(std::floor(center.z)) - r;
+    int const maxZ = static_cast<int>(std::floor(center.z)) + r;
+    float const r2 = radius * radius;
+    RangeCandidateOrder const order{center};
+    for (int y = minY; y <= maxY; ++y) {
+        for (int z = minZ; z <= maxZ; ++z) {
+            for (int x = minX; x <= maxX; ++x) {
+                if (order.distanceSquared(x, y, z) > r2) continue;
+                auto const key = std::tuple{x, y, z};
+                if (auto const index = state.worldLookup->indexAt(key)) {
+                    // Blueprint block present: break when the world holds a
+                    // different block type or state.
+                    auto const correction = state.renderCorrectionState(*index);
+                    if (correction != CorrectionState::WrongType
+                        && correction != CorrectionState::WrongState) continue;
+                    result.push_back({x, y, z, state.worldLookup->blockAt(key), false});
+                    continue;
+                }
+                // No blueprint block here: a world block inside the projection's
+                // bounding box is extra and should also be removed.
+                if (!state.worldLookup->expectsAirAt(key)) continue;
+                result.push_back({x, y, z, nullptr, false});
             }
         }
     }

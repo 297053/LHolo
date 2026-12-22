@@ -366,6 +366,12 @@
     LHOLO_TEXT_KEY("checkbox.manualPlace", CheckboxManualPlace, "")                                      \
     LHOLO_TEXT_KEY("checkbox.easyPlace", CheckboxEasyPlace, "")                                          \
     LHOLO_TEXT_KEY("checkbox.rangePlace", CheckboxRangePlace, "")                                        \
+    LHOLO_TEXT_KEY("checkbox.rangeDestroy", CheckboxRangeDestroy, "")                                    \
+    LHOLO_TEXT_KEY("checkbox.fillWater", CheckboxFillWater, "")                                          \
+    LHOLO_TEXT_KEY("checkbox.fillLava", CheckboxFillLava, "")                                            \
+    LHOLO_TEXT_KEY("checkbox.fillLockBlock", CheckboxFillLockBlock, "")                                  \
+    LHOLO_TEXT_KEY("checkbox.fillWithDestroy", CheckboxFillWithDestroy, "")                              \
+    LHOLO_TEXT_KEY("checkbox.rangePrecisePlace", CheckboxRangePrecisePlace, "")                            \
     LHOLO_TEXT_KEY("checkbox.localPlacementLiquidsDisabled", CheckboxLocalPlacementLiquidsDisabled, "")                                        \
     LHOLO_TEXT_KEY("checkbox.localShulkerRestock", CheckboxLocalShulkerRestock, "")                                        \
     LHOLO_TEXT_KEY("placement.groupModes", PlacementGroupModes, "") \
@@ -376,12 +382,20 @@
     LHOLO_TEXT_KEY("mode.manual", ModeManual, "")                                                        \
     LHOLO_TEXT_KEY("mode.easy", ModeEasy, "")                                                            \
     LHOLO_TEXT_KEY("mode.range", ModeRange, "")                                                          \
+    LHOLO_TEXT_KEY("mode.rangeDestroy", ModeRangeDestroy, "")                                            \
+    LHOLO_TEXT_KEY("mode.fillWater", ModeFillWater, "")                                                  \
+    LHOLO_TEXT_KEY("mode.fillLava", ModeFillLava, "")                                                    \
+    LHOLO_TEXT_KEY("hint.fillLiquid", HintFillLiquid, "")                                                \
+    LHOLO_TEXT_KEY("hint.fillWithDestroy", HintFillWithDestroy, "")                                      \
+    LHOLO_TEXT_KEY("hint.rangePrecisePlace", HintRangePrecisePlace, "")                                    \
     LHOLO_TEXT_KEY("hint.modeEnabled", HintModeEnabled, "")                                              \
     LHOLO_TEXT_KEY("hint.assistedDisabledByConsent", HintAssistedDisabledByConsent, "")                  \
     LHOLO_TEXT_KEY("hint.assistedDisabled", HintAssistedDisabled, "")                                    \
     LHOLO_TEXT_KEY("label.placementRadius", LabelPlacementRadius, "")                                    \
     LHOLO_TEXT_KEY("label.localPlacementRadius", LabelLocalPlacementRadius, "")                                    \
     LHOLO_TEXT_KEY("label.autoPlacementCooldown", LabelAutoPlacementCooldown, "")                        \
+    LHOLO_TEXT_KEY("label.rangeDestroyStepMultiplier", LabelRangeDestroyStepMultiplier, "")              \
+    LHOLO_TEXT_KEY("hint.rangeDestroyStepMultiplier", HintRangeDestroyStepMultiplier, "")                \
                                                                                                          \
     /* Interface settings page */                                                                        \
     LHOLO_TEXT_KEY("section.pauseMenuButton", SectionPauseMenuButton, "")                               \

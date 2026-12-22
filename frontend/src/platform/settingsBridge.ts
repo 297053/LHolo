@@ -5,7 +5,7 @@ export interface SettingsValues {
   hudShowOverallProgress: boolean; hudShowProgress: boolean; hudShowProjectedBlockName: boolean;
   hudShowWrongState: boolean; hudShowWrongType: boolean; hudShowExtraBlocks: boolean;
   materialHudEnabled: boolean; materialHudStackConversion: boolean; materialHudMaxItems: number; materialHudPosition: number; altWheelOffsetEnabled: boolean;
-  placementRadius: number; localPlacementRadius: number; localPlacementLiquidsDisabled: boolean; localShulkerRestock: boolean; localCreativeRestock: boolean; localCreativeRestockOverwrite: boolean; autoPlacementCooldown: number; activeMode: number; language: string; uiScalePercent: number; pauseMenuButtonLocked: boolean; pauseMenuButtonEnabled: boolean;
+  placementRadius: number; localPlacementRadius: number; localPlacementLiquidsDisabled: boolean; localShulkerRestock: boolean; localCreativeRestock: boolean; localCreativeRestockOverwrite: boolean; autoPlacementCooldown: number; activeMode: number; language: string; uiScalePercent: number; pauseMenuButtonLocked: boolean; pauseMenuButtonEnabled: boolean; rangeDestroyStepMultiplier: number; fillLockBlock: boolean; fillWithDestroy: boolean; rangePrecisePlace: boolean;
 }
 export type SettingsField = keyof SettingsValues;
 export interface SettingsHotkey {slot: number; labelKey: string; groupKey: string; key: number; modifiers: number; capturing: boolean; display: string}
@@ -26,13 +26,18 @@ export interface SettingsBridge {
 export function parseSettings(payload: string): SettingsState {
   const s = JSON.parse(payload), v = s?.values;
   const integer = (n: unknown, low: number, high: number) => typeof n === 'number' && Number.isInteger(n) && n >= low && n <= high;
+  const stepMultiplier = (n: unknown) => n === 1 || n === 2 || n === 4 || n === 8 || n === 16 || n === 32;
   const id = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
   const boolFields = ['pauseMenuButtonEnabled', 'pauseMenuButtonLocked', 'writeHudEnabled', 'captureHudEnabled', 'localPlacementLiquidsDisabled', 'localShulkerRestock', 'localCreativeRestock', 'localCreativeRestockOverwrite', 'hudEnabled', 'hudShowFileName', 'hudShowLayer', 'hudShowOverallProgress', 'hudShowProgress',
-    'hudShowProjectedBlockName', 'hudShowWrongState', 'hudShowWrongType', 'hudShowExtraBlocks', 'materialHudEnabled', 'materialHudStackConversion', 'altWheelOffsetEnabled'];
+    'hudShowProjectedBlockName', 'hudShowWrongState', 'hudShowWrongType', 'hudShowExtraBlocks', 'materialHudEnabled', 'materialHudStackConversion', 'altWheelOffsetEnabled', 'fillLockBlock', 'fillWithDestroy', 'rangePrecisePlace'];
+  // The native side owns this value; normalize an unexpected one instead of
+  // rejecting the whole snapshot, which would leave every settings panel disabled.
+  if (v && !stepMultiplier(v.rangeDestroyStepMultiplier)) v.rangeDestroyStepMultiplier = 2;
   if (!v || !boolFields.every(k => typeof v[k] === 'boolean') || !integer(v.hudPosition, 0, 3)
-    || !integer(v.materialHudMaxItems, 1, 50) || !integer(v.materialHudPosition, 0, 3) || !integer(v.placementRadius, 1, 4)
+    || !integer(v.materialHudMaxItems, 1, 50) || !integer(v.materialHudPosition, 0, 3) || !integer(v.placementRadius, 1, 10)
     || !integer(v.localPlacementRadius, 1, 64)
-    || !integer(v.autoPlacementCooldown, 0, 60) || !integer(v.activeMode, 0, 6) || typeof v.language !== 'string'
+    || !integer(v.autoPlacementCooldown, 0, 60) || !integer(v.activeMode, 0, 9) || typeof v.language !== 'string'
+    || !stepMultiplier(v.rangeDestroyStepMultiplier)
     || !integer(v.uiScalePercent, 50, 200)
     || !id(s.context) || !id(s.ack) || !id(s.hotkeysRevision) || typeof s.accepted !== 'boolean' || typeof s.consent !== 'boolean' || typeof s.localRangeAvailable !== 'boolean'
     || !Array.isArray(s.languages) || !s.languages.length || !s.languages.every((l: any) => l && typeof l.code === 'string' && !!l.code && typeof l.name === 'string')

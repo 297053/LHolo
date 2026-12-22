@@ -885,8 +885,39 @@ void testViewMoveBasis() {
 }
 
 void testBlockPlacementRules() {
+    using lholo::block::isCoralFan;
+    using lholo::block::isButton;
+    using lholo::block::isTrapdoor;
+    using lholo::block::cannotSupportPlacement;
     using lholo::block::placeableBaseName;
     using lholo::block::materialKey;
+    LHOLO_CHECK(isCoralFan("minecraft:coral_fan"));
+    LHOLO_CHECK(isCoralFan("minecraft:coral_fan_dead"));
+    LHOLO_CHECK(isCoralFan("minecraft:coral_fan_hang"));
+    LHOLO_CHECK(isCoralFan("minecraft:coral_fan_hang2"));
+    LHOLO_CHECK(isCoralFan("minecraft:coral_fan_hang3"));
+    LHOLO_CHECK(isCoralFan("minecraft:tube_coral_fan"));
+    LHOLO_CHECK(isCoralFan("minecraft:dead_horn_coral_wall_fan"));
+    LHOLO_CHECK(!isCoralFan("minecraft:tube_coral"));
+    LHOLO_CHECK(!isCoralFan("minecraft:coral_block"));
+    LHOLO_CHECK(!isCoralFan("example:coral_fan"));
+    LHOLO_CHECK(isButton("minecraft:stone_button"));
+    LHOLO_CHECK(isButton("minecraft:wooden_button"));
+    LHOLO_CHECK(isButton("minecraft:polished_blackstone_button"));
+    LHOLO_CHECK(isButton("minecraft:crimson_button"));
+    LHOLO_CHECK(!isButton("minecraft:button"));
+    LHOLO_CHECK(!isButton("example:oak_button"));
+    LHOLO_CHECK(isTrapdoor("minecraft:trapdoor"));
+    LHOLO_CHECK(isTrapdoor("minecraft:iron_trapdoor"));
+    LHOLO_CHECK(isTrapdoor("minecraft:oak_trapdoor"));
+    LHOLO_CHECK(isTrapdoor("minecraft:crimson_trapdoor"));
+    LHOLO_CHECK(!isTrapdoor("minecraft:trapdoor_wood"));
+    LHOLO_CHECK(!isTrapdoor("example:oak_trapdoor"));
+    LHOLO_CHECK(cannotSupportPlacement("minecraft:tube_coral_fan"));
+    LHOLO_CHECK(cannotSupportPlacement("minecraft:stone_button"));
+    LHOLO_CHECK(cannotSupportPlacement("minecraft:oak_trapdoor"));
+    LHOLO_CHECK(!cannotSupportPlacement("minecraft:stone"));
+    LHOLO_CHECK(!cannotSupportPlacement("minecraft:oak_planks"));
     LHOLO_CHECK(placeableBaseName("minecraft:lit_redstone_lamp") == "minecraft:redstone_lamp");
     LHOLO_CHECK(placeableBaseName("minecraft:powered_repeater") == "minecraft:unpowered_repeater");
     LHOLO_CHECK(placeableBaseName("minecraft:stone") == "minecraft:stone");
