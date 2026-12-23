@@ -180,7 +180,16 @@ ItemFind findItemSlot(Player& player, Block const& block) {
     ItemStack const want = block::makePlacementItem(block);
     if (!block::hasUsableItem(want)) return {-1, nullptr};
     auto& inventory = player.getInventory();
+    // When several hotbar slots contain the same material, keep the slot the
+    // player already holds. Searching from slot zero made range placement jump
+    // back to the first matching stack and reject an otherwise valid hand.
+    int const selected = player.getSelectedItemSlot();
+    if (selected >= 0 && selected < kHotbarSlots) {
+        auto const& item = inventory.getItem(selected);
+        if (block::hasUsableItem(item) && item.getIdAux() == want.getIdAux()) return {selected, &item};
+    }
     for (int slot = 0; slot < kInventorySlots; ++slot) {
+        if (slot == selected) continue;
         auto const& item = inventory.getItem(slot);
         if (block::hasUsableItem(item) && item.getIdAux() == want.getIdAux()) return {slot, &item};
     }
@@ -203,12 +212,20 @@ InventorySnapshot snapshotInventory(Player& player) {
     return snapshot;
 }
 
-ItemFind findItemSlot(InventorySnapshot const& snapshot, Block const& block) {
+ItemFind findItemSlot(Player& player, InventorySnapshot const& snapshot, Block const& block) {
     ItemStack const want = block::makePlacementItem(block);
     if (!block::hasUsableItem(want)) return {-1, nullptr};
+    // unordered_multimap does not preserve slot order. Prefer the selected
+    // hotbar stack before consulting it, otherwise equal materials can make the
+    // fast path select a different slot on every frame.
+    int const selected = player.getSelectedItemSlot();
+    if (selected >= 0 && selected < kHotbarSlots) {
+        auto const& item = player.getInventory().getItem(selected);
+        if (block::hasUsableItem(item) && item.getIdAux() == want.getIdAux()) return {selected, &item};
+    }
     auto const [first, last] = snapshot.equal_range(want.getIdAux());
     for (auto it = first; it != last; ++it) {
-        if (it->second.item->getIdAux() == want.getIdAux()) return it->second;
+        if (it->second.slot != selected && it->second.item->getIdAux() == want.getIdAux()) return it->second;
     }
     return {-1, nullptr};
 }
@@ -296,8 +313,9 @@ bool placeBlock(
     // placement land exactly on the target ghost cell.
     transaction.mPos = target.at;
     transaction.mFace = target.face;
-    // The item is always in the selected hotbar slot by the time we place:
-    // hotbar items are selected directly, backpack items were swapped in.
+    // Name the actual hotbar slot that holds the item. Range placement may use
+    // this path while the local selected-slot change is still settling, so the
+    // transaction must not assume that slot equals the previously held slot.
     transaction.mSlot = slot;
     transaction.mHand = HandSlot::Mainhand;
     transaction.mFromPos = player.getPosition();
@@ -831,7 +849,7 @@ void tickRangePlaceImpl(LocalPlayer& player, PlacementContext const& placementCo
             std::string const name{cand.block->getTypeName()};
             if (!material.empty() && name != material) continue;
 
-            auto const found = findItemSlot(inventorySnapshot, *cand.block);
+            auto const found = findItemSlot(player, inventorySnapshot, *cand.block);
             if (found.slot < 0) continue;
 
             FailedPlanKey const failedKey =
@@ -867,12 +885,21 @@ void tickRangePlaceImpl(LocalPlayer& player, PlacementContext const& placementCo
                 placementState().setNextSwapAt(now + kSwapRetryMs);
                 return false;
             }
-            // Select first, place on a later frame: switching the hotbar slot and
-            // placing in the same frame races the selection sync, so the server
-            // would resolve the transaction against the previously held item.
+            // Keep the visible hand in sync with the material, but do not make
+            // placement depend on that local selection taking effect. The fast
+            // vanilla entry can only run once the desired slot is selected;
+            // until then send one explicit transaction for the material's own
+            // hotbar slot. This also avoids the old deadlock where every frame
+            // only called setSelectedSlot and returned without placing.
             if (found.slot != player.getSelectedItemSlot()) {
                 player.setSelectedSlot(found.slot);
                 material = name;
+                if (now < placementState().nextPlaceAt()) return false;
+                if (!placeBlock(player, target, found.slot, *found.item)) {
+                    cacheFailedPlan(failedKey, now);
+                    return false;
+                }
+                markPlaced(cell, now);
                 return false;
             }
             material = name;
