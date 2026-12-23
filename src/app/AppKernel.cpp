@@ -192,7 +192,6 @@ bool AppKernel::disable() {
     // resets held placement/input state and joins the projection mesh worker
     // while its Level/Dimension pointers are still valid.
     place::resetWorldSession();
-    mining::resetWorldSession();
     structure::capture::finishMcstructureExports();
     structure::capture::resetActions();
     structure::resetWorldSession();

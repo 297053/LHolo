@@ -365,8 +365,6 @@ void loadSettings() {
         uiState().setAltWheelOffsetEnabled(settings.altWheelOffsetEnabled);
         mining::setNoBreakDelay(settings.miningNoBreakDelay);
         mining::setMiningSpeed(settings.miningSpeed4x ? 4 : 1);
-        mining::setAutoTool(settings.miningAutoTool);
-        inventory::setRestockThreshold(settings.restockThreshold);
         inventory::setHandRestock(settings.handRestock);
         uiState().setHotkey(input::hotkeyIndex(input::HotkeyId::MaterialHudPreviousPage),
             std::clamp(settings.materialHudPreviousPageHotkey, 0, 255), std::clamp(settings.materialHudPreviousPageHotkeyModifiers, 0, 7));
@@ -458,9 +456,7 @@ void saveSettings() {
         settings.altWheelOffsetEnabled = uiState().altWheelOffsetEnabled();
         settings.miningNoBreakDelay = mining::isNoBreakDelay();
         settings.miningSpeed4x = mining::getMiningSpeed() > 1;
-        settings.miningAutoTool = mining::isAutoTool();
         settings.handRestock = inventory::isHandRestock();
-        settings.restockThreshold = inventory::getRestockThreshold();
         lholo::settings::saveSettingsFile(path, settings);
     } catch (std::exception const& exception) {
         logger().error("Could not save projection settings {}: {}", path.string(), exception.what());

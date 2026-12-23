@@ -32,7 +32,7 @@ int runSettingsStoreTests() {
     auto canonical = contents(path);
     auto json = Json::parse(canonical);
     check(json.at("version") == kSettingsVersion && json.size() == 6 && !json.contains("placement"), "session placement settings are omitted");
-    check(json["assists"]["speed4x"] == true && json["assists"]["autoTool"] == false, "assists group carries mining defaults");
+    check(json["assists"]["speed4x"] == true && json["assists"]["handRestock"] == false, "assists group carries mining defaults");
     check(json.at("input").at("hotkeys").at("openMenu") == "Alt+M", "readable default shortcut");
     check(json["input"]["hotkeys"]["materialHudPreviousPage"].is_null()
         && json["input"]["hotkeys"]["materialHudNextPage"].is_null(), "paging remains unbound by default");

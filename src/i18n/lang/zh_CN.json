@@ -450,15 +450,11 @@
   "oreui.captureBusy": "正在处理创建结构操作…",
   "oreui.saveFailed": "无法选择保存位置，请使用 .mcstructure 文件",
   "checkbox.rangePrecisePlace": "精确范围放置（每帧一块）",
-  "checkbox.rangeSilentMaterial": "静默选材（范围放置不切换手持物品）",
-  "hint.rangeSilentMaterial": "直接用手持栏里放着对应方块的槽位发包，不再先把方块切到手上；背包里的方块会先换到空的手持栏槽位，但不会改变你当前拿着的物品。",
   "section.miningAssists": "挖掘辅助",
   "checkbox.miningNoBreakDelay": "无挖掘延迟（取消方块之间的破坏冷却）",
   "checkbox.miningSpeed4x": "4 倍速挖掘时钟（适配倍数挖掘）",
-  "checkbox.miningAutoTool": "自动切换工具（挖掘时选快捷栏最快工具）",
   "checkbox.handRestock": "手持补货（手持物品变少时从物品栏补充）",
   "hint.miningSpeed4x": "每个游戏刻推进 4 次破坏进度，普通挖掘与范围破坏都会变快；关闭后恢复原版速度。",
-  "hint.miningAutoTool": "开始挖掘时切换到快捷栏中最快的工具，停止挖掘后恢复原来的槽位。",
   "hint.handRestock": "手持物品数量降到 6 个及以下时，用物品栏中同样的物品堆交换到手持槽。",
   "hint.rangePrecisePlace": "每帧只放一个方块，并使用精确的目标面，楼梯、原木等有朝向要求的方块不会放歪。需要严格朝向时勾选；追求速度时取消，使用每帧多块模式。"
 }

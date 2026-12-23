@@ -60,8 +60,8 @@ SettingsSnapshot snapshot() {
         ui().materialHudEnabled(), ui().materialHudStackConversion(), ui().materialHudMaxItems(), ui().materialHudPosition(), ui().altWheelOffsetEnabled(),
         place::getPlacementRadius(), place::getAutoPlacementBreakCooldownSeconds(), activeMode(),
         std::string{i18n::languagePreferenceCode()}, ui().uiScalePercent(), ui().writeHudEnabled(), ui().captureHudEnabled(), place::getLocalPlacementRadius(), place::getLocalPlacementLiquidsDisabled(), place::getLocalShulkerRestock(), place::getLocalCreativeRestock(), place::getLocalCreativeRestockOverwrite(),
-        pauseMenuButton.locked, pauseMenuButton.enabled, place::getRangeDestroyStepMultiplier(), place::getFillLockBlock(), place::getFillWithDestroy(), place::getRangePrecisePlace(), place::getRangeSilentMaterial(),
-        mining::isNoBreakDelay(), mining::getMiningSpeed() > 1, mining::isAutoTool(), inventory::isHandRestock()}, {}, 0,
+        pauseMenuButton.locked, pauseMenuButton.enabled, place::getRangeDestroyStepMultiplier(), place::getFillLockBlock(), place::getFillWithDestroy(), place::getRangePrecisePlace(),
+        mining::isNoBreakDelay(), mining::getMiningSpeed() > 1, inventory::isHandRestock()}, {}, 0,
         structure::detail::StructureSession::getInstance().transformEditorState().context, ack,
         ui().experimentalConsentGiven(), accepted, place::localRangeAvailable()};
     for (std::size_t n = 0; n < s.hotkeys.size(); ++n) {
@@ -108,7 +108,6 @@ bool applyField(SettingsField field, SettingsValue const& value) {
     case F::RangeDestroyStepMultiplier: place::setRangeDestroyStepMultiplier(std::get<int>(value)); return true;
     case F::FillLockBlock: place::setFillLockBlock(std::get<bool>(value)); return false;
     case F::RangePrecisePlace: place::setRangePrecisePlace(std::get<bool>(value)); return false;
-    case F::RangeSilentMaterial: place::setRangeSilentMaterial(std::get<bool>(value)); return false;
     case F::FillWithDestroy: {
         bool const enabled = std::get<bool>(value);
         place::setFillWithDestroy(enabled);
@@ -117,7 +116,6 @@ bool applyField(SettingsField field, SettingsValue const& value) {
     }
     case F::MiningNoBreakDelay: mining::setNoBreakDelay(std::get<bool>(value)); return true;
     case F::MiningSpeed4x: mining::setMiningSpeed(std::get<bool>(value) ? 4 : 1); return true;
-    case F::MiningAutoTool: mining::setAutoTool(std::get<bool>(value)); return true;
     case F::HandRestock: inventory::setHandRestock(std::get<bool>(value)); return true;
     default: return false;
     }

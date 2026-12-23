@@ -86,11 +86,6 @@ public:
     // mode places several blocks per frame through the vanilla build entry.
     [[nodiscard]] bool rangePrecisePlace() const;
     void setRangePrecisePlace(bool precise);
-    // Silent material selection: place with the hotbar slot that holds the
-    // blueprint block instead of switching the selected slot first, so the
-    // player's held item never changes while range placement works.
-    [[nodiscard]] bool rangeSilentMaterial() const;
-    void setRangeSilentMaterial(bool silent);
     // Material the fast path is currently placing: it finishes that block type
     // before switching hotbar slots, so interleaved materials cannot make the
     // selection bounce between two slots forever.
@@ -160,7 +155,6 @@ private:
     std::atomic_int      mLiquidFillMode{0};
     std::atomic_bool     mFillLockBlock{false};
     std::atomic_bool     mRangePrecisePlace{false};
-    std::atomic_bool     mRangeSilentMaterial{true};
     std::atomic_bool     mFillWithDestroy{false};
     std::atomic_bool     mFillBacklog{false};
     std::atomic_bool     mManualMode{false};

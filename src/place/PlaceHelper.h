@@ -47,11 +47,6 @@ bool getFillLockBlock();
 // several blocks per frame through the vanilla build entry.
 void setRangePrecisePlace(bool precise);
 bool getRangePrecisePlace();
-// Silent material selection: range placement uses the hotbar slot that already
-// holds the blueprint block instead of switching the selected slot first, so
-// the player's held item is never moved while a range build runs.
-void setRangeSilentMaterial(bool silent);
-bool getRangeSilentMaterial();
 // Optional coexistence with range destruction. When enabled while a fill mode
 // is active, range destruction keeps running but pauses itself while a
 // reachable liquid target still needs filling, so filler blocks are broken (and

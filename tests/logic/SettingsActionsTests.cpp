@@ -56,8 +56,6 @@ void setRangePrecisePlace(bool precise) {
     detail::PlacementState::getInstance().setRangePrecisePlace(precise);
 }
 bool getRangePrecisePlace() { return detail::PlacementState::getInstance().rangePrecisePlace(); }
-void setRangeSilentMaterial(bool v) { detail::PlacementState::getInstance().setRangeSilentMaterial(v); }
-bool getRangeSilentMaterial() { return detail::PlacementState::getInstance().rangeSilentMaterial(); }
 void setLiquidFillMode(LiquidFillMode mode) {
     detail::PlacementState::getInstance().setLiquidFillMode(static_cast<int>(mode));
     if (mode == LiquidFillMode::Off) detail::PlacementState::getInstance().setFillLockedBlockName({});
@@ -79,19 +77,14 @@ void setNoBreakDelay(bool v) { detail::MiningSession::getInstance().setNoBreakDe
 bool isNoBreakDelay() { return detail::MiningSession::getInstance().noBreakDelay(); }
 void setMiningSpeed(int v) { detail::MiningSession::getInstance().setMiningSpeed(v); }
 int getMiningSpeed() { return detail::MiningSession::getInstance().miningSpeed(); }
-void setAutoTool(bool v) { detail::MiningSession::getInstance().setAutoTool(v); }
-bool isAutoTool() { return detail::MiningSession::getInstance().autoTool(); }
 } // namespace lholo::mining
 
 // Hand restock state is a plain toggle in the mod; the test target only needs
 // the same signature so SettingsActions can round-trip the field.
 namespace lholo::inventory {
 static bool restockEnabled{};
-static int restockThreshold{6};
 void setHandRestock(bool v) { restockEnabled = v; }
 bool isHandRestock() { return restockEnabled; }
-void setRestockThreshold(int v) { restockThreshold = v; }
-int getRestockThreshold() { return restockThreshold; }
 } // namespace lholo::inventory
 int runSettingsActionsTests() {
     using namespace lholo;

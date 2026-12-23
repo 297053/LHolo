@@ -450,15 +450,11 @@
   "oreui.captureBusy": "ストラクチャーを作成中…",
   "oreui.saveFailed": "保存先を選択できませんでした（.mcstructure ファイルを指定してください）",
   "checkbox.rangePrecisePlace": "正確な範囲設置（1フレーム1ブロック）",
-  "checkbox.rangeSilentMaterial": "サイレント素材選択（手持ちを切り替えない）",
-  "hint.rangeSilentMaterial": "対応ブロックが入っているホットバーのスロットから直接設置します。手に持つ必要はありません。インベントリ内のブロックは空のホットバースロットへ移動しますが、手持ちのアイテムは変わりません。",
   "section.miningAssists": "採掘補助",
   "checkbox.miningNoBreakDelay": "採掘遅延なし（ブロック間のクールダウンを解除）",
   "checkbox.miningSpeed4x": "4 倍速採掘クロック（倍速採掘に必要）",
-  "checkbox.miningAutoTool": "ツール自動切替（採掘時にホットバーで最速のツールを選択）",
   "checkbox.handRestock": "手持ち補充（手持ちが減ったらインベントリから補充）",
   "hint.miningSpeed4x": "1 ゲームティックで破壊処理を 4 回進めます。通常採掘と範囲破壊が速くなり、オフにすると原版速度に戻ります。",
-  "hint.miningAutoTool": "破壊開始時にホットバーで最速のツールへ切り替え、採掘終了後に元のスロットへ戻します。",
   "hint.handRestock": "手持ちの数が 6 個以下になると、インベントリの同じアイテムの束を手持ちスロットと交換します。",
   "hint.rangePrecisePlace": "1フレームに1ブロックだけ、正しい設置面で置くため、階段や原木など向きのあるブロックが正しく置かれます。向きを厳密にしたいときにオン、速度重視ならオフにして複数ブロック設置を使います。"
 }

@@ -856,7 +856,6 @@ void tickRangePlaceImpl(LocalPlayer& player, PlacementContext const& placementCo
                 continue;
             }
 
-            bool const silent = placementState().rangeSilentMaterial();
             if (found.slot >= kHotbarSlots) {
                 // Back off a rejected swap; see sendInventorySwap and the same
                 // logic in tickEasyPlaceImpl.
@@ -871,10 +870,7 @@ void tickRangePlaceImpl(LocalPlayer& player, PlacementContext const& placementCo
             // Select first, place on a later frame: switching the hotbar slot and
             // placing in the same frame races the selection sync, so the server
             // would resolve the transaction against the previously held item.
-            // Silent material selection skips this entirely: the transaction
-            // names the slot that already holds the block, so the held item is
-            // never moved.
-            if (!silent && found.slot != player.getSelectedItemSlot()) {
+            if (found.slot != player.getSelectedItemSlot()) {
                 player.setSelectedSlot(found.slot);
                 material = name;
                 return false;
@@ -892,21 +888,6 @@ void tickRangePlaceImpl(LocalPlayer& player, PlacementContext const& placementCo
             bool const airPlace =
                 target.at.x == cell.x && target.at.y == cell.y && target.at.z == cell.z;
             if (!precise && airPlace && placed > 0) return true;
-
-            if (silent) {
-                // The explicit transaction carries the hotbar slot that holds the
-                // material, so nothing has to be equipped and no selection frame
-                // is spent. The server applies one hand-written transaction per
-                // tick, so the pass stops after one block and resumes next frame.
-                if (now < placementState().nextPlaceAt()) return true;
-                if (!placeBlock(player, target, found.slot, *found.item)) {
-                    cacheFailedPlan(failedKey, now);
-                    continue;
-                }
-                markPlaced(cell, now);
-                ++placed;
-                return true;
-            }
 
             bool const ok = (precise || airPlace)
                 ? placeBlock(player, target, found.slot, *found.item, false)
@@ -983,14 +964,12 @@ void tickLiquidFillImpl(LocalPlayer& player, PlacementContext const& placementCo
     // server-synced swap when the block is still in the backpack.
     if (!ghost) {
         int foundSlot = -1;
-        Block const* foundBlock = nullptr;
         for (int s = 0; s < kInventorySlots; ++s) {
             if (s == player.getSelectedItemSlot()) continue;
             auto const* block = fillBlockOf(inventory.getItem(s));
             if (!block) continue;
             if (!locked.empty() && block->getTypeName() != locked) continue;
             foundSlot = s;
-            foundBlock = block;
             if (s < kHotbarSlots) break;
         }
         if (foundSlot < 0) {
@@ -1007,17 +986,10 @@ void tickLiquidFillImpl(LocalPlayer& player, PlacementContext const& placementCo
             return;
         }
         slot = foundSlot;
-        if (state.rangeSilentMaterial()) {
-            // Use the hotbar slot as-is; the explicit transaction names it, so
-            // the player's held item is left alone.
-            held = &inventory.getItem(slot);
-            ghost = foundBlock;
-        } else {
-            // The build entry places the held item, so stop after switching slots
-            // and fill on the next frame once the selection has settled.
-            player.setSelectedSlot(slot);
-            return;
-        }
+        // The build entry places the held item, so stop after switching slots
+        // and fill on the next frame once the selection has settled.
+        player.setSelectedSlot(slot);
+        return;
     }
 
     // Locked fill records the first block type actually used, so automatic
@@ -1101,15 +1073,13 @@ void tickLiquidFillImpl(LocalPlayer& player, PlacementContext const& placementCo
         bool const airPlace =
             target.at.x == cell.x && target.at.y == cell.y && target.at.z == cell.z;
         if (airPlace && placed > 0) return;
-        bool const silent = state.rangeSilentMaterial();
-        if (silent && now < state.nextPlaceAt()) return;
-        bool const ok = silent
-            ? placeBlock(player, target, slot, *held)
-            : (airPlace ? placeBlock(player, target, slot, *held, false) : placeBlockVanilla(player, target));
+        bool const ok = airPlace
+            ? placeBlock(player, target, slot, *held, false)
+            : placeBlockVanilla(player, target);
         if (ok) {
             markPlaced(cell, now);
             ++placed;
-            if (silent || airPlace || placed >= budget) return;
+            if (airPlace || placed >= budget) return;
             continue;
         }
         cacheFailedPlan(failedKey, now);

@@ -47,9 +47,7 @@ struct Settings {
     // restock.
     bool miningNoBreakDelay{true};
     bool miningSpeed4x{true};
-    bool miningAutoTool{false};
     bool handRestock{false};
-    int  restockThreshold{6};
 
     bool materialHudEnabled{false};
     bool materialHudStackConversion{false};

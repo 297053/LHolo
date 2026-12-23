@@ -450,15 +450,11 @@
   "oreui.captureBusy": "Processando criação da estrutura…",
   "oreui.saveFailed": "Não foi possível escolher um local para salvar; use um arquivo .mcstructure",
   "checkbox.rangePrecisePlace": "Colocação precisa (um bloco por quadro)",
-  "checkbox.rangeSilentMaterial": "Seleção silenciosa (não troca o item na mão)",
-  "hint.rangeSilentMaterial": "Envia a colocação a partir do slot da barra que já contém o bloco, sem equipá-lo. Blocos do inventário são trocados para um slot vazio da barra, mas o item na mão nunca muda.",
   "section.miningAssists": "Auxiliares de mineração",
   "checkbox.miningNoBreakDelay": "Sem atraso de quebra (remove o tempo entre blocos)",
   "checkbox.miningSpeed4x": "Relógio de mineração 4x (necessário para mineração multiplicada)",
-  "checkbox.miningAutoTool": "Troca automática de ferramenta (escolhe a mais rápida da barra)",
   "checkbox.handRestock": "Reabastecer a mão (repõe a pilha da mão pelo inventário)",
   "hint.miningSpeed4x": "Avança a quebra quatro vezes por tick, acelerando a mineração normal e a destruição em área. Desligue para o ritmo original.",
-  "hint.miningAutoTool": "Ao começar a quebrar, muda para a ferramenta mais rápida da barra e restaura o slot anterior ao parar.",
   "hint.handRestock": "Quando a pilha na mão fica com seis itens ou menos, a mesma pilha do inventário é trocada para o slot da mão.",
   "hint.rangePrecisePlace": "Coloca um bloco por quadro usando a face exata do alvo, então escadas, troncos e outros blocos com orientação ficam corretos. Ative quando a construção exigir orientação exata; desative para o modo rápido de vários blocos por quadro."
 }
