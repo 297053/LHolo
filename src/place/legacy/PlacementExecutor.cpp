@@ -33,6 +33,7 @@
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/network/PacketSender.h"
 #include "mc/network/packet/InventoryTransactionPacket.h"
+#include "mc/network/packet/MobEquipmentPacket.h"
 #include "mc/world/Facing.h"
 #include "mc/world/gamemode/GameMode.h"
 #include "mc/world/ContainerID.h"
@@ -253,6 +254,34 @@ void sendInventorySwap(int fromSlot, int toSlot, ItemStack const& fromItem, Item
     auto client = ll::service::getClientInstance();
     if (!client) return;
     client->getPacketSender().sendToServer(packet);
+}
+
+// Hotbar selection exists twice: the local player state used for rendering, and
+// the server's copy, which the server uses to resolve every placement.
+// Player::setSelectedSlot only writes the local state, so the server keeps the
+// old slot and the hand never appears to switch. Vanilla clients notify the
+// server with MobEquipmentPacket ("Clients also send this to the server when
+// their held slot or its contents change"), and the packet has to go out before
+// the placement transaction: sending it afterwards makes the server read the
+// placement as SlotMismatch and drop it.
+void sendHotbarSelection(LocalPlayer& player, int hotbarSlot) {
+    auto client = ll::service::getClientInstance();
+    if (!client) return;
+    MobEquipmentPacket packet(MobEquipmentPacketPayload{
+        player.getRuntimeID(),
+        player.getInventory().getItem(hotbarSlot),
+        hotbarSlot,
+        hotbarSlot,
+        ContainerID::Inventory,
+    });
+    client->getPacketSender().sendToServer(packet);
+}
+
+// Switch the held hotbar slot the same way the vanilla client does: update the
+// local state for rendering, then tell the server.
+void selectHotbarSlot(LocalPlayer& player, int hotbarSlot) {
+    player.setSelectedSlot(hotbarSlot);
+    sendHotbarSelection(player, hotbarSlot);
 }
 
 // Pick which hotbar slot a backpack item should swap into. Prefer an empty slot
@@ -892,7 +921,7 @@ void tickRangePlaceImpl(LocalPlayer& player, PlacementContext const& placementCo
             // hotbar slot. This also avoids the old deadlock where every frame
             // only called setSelectedSlot and returned without placing.
             if (found.slot != player.getSelectedItemSlot()) {
-                player.setSelectedSlot(found.slot);
+                selectHotbarSlot(player, found.slot);
                 material = name;
                 if (now < placementState().nextPlaceAt()) return false;
                 if (!placeBlock(player, target, found.slot, *found.item)) {
@@ -1014,8 +1043,9 @@ void tickLiquidFillImpl(LocalPlayer& player, PlacementContext const& placementCo
         }
         slot = foundSlot;
         // The build entry places the held item, so stop after switching slots
-        // and fill on the next frame once the selection has settled.
-        player.setSelectedSlot(slot);
+        // and fill on the next frame once the selection has settled. The server
+        // only learns the new slot from MobEquipmentPacket, so send it here.
+        selectHotbarSlot(player, slot);
         return;
     }
 
@@ -1236,7 +1266,9 @@ void tickEasyPlaceImpl() {
         placementState().setNextSwapAt(now + kSwapRetryMs);
         return;
     }
-    player->setSelectedSlot(found.slot);
+    // Inform the server before placing: the transaction is resolved against the
+    // slot it thinks is selected.
+    selectHotbarSlot(*player, found.slot);
     if (!placeBlock(*player, placement, found.slot, *found.item)) return;
     markPlaced(placement.cell, now);
     if (manualPress) placementState().recordManualAttempt(*manualPress, now);
