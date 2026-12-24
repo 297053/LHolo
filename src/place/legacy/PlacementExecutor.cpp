@@ -1053,7 +1053,7 @@ void tickLiquidFillImpl(LocalPlayer& player, PlacementContext const& placementCo
     // selection can only pick that same block from then on.
     if (state.fillLockBlock() && locked.empty()) state.setFillLockedBlockName(ghost->getTypeName());
 
-    int const radius = state.radius();
+    int const radius = state.liquidFillRadius();
     Vec3 const center = player.getPosition();
     int const r = radius + 1;
     int const minX = static_cast<int>(std::floor(center.x)) - r;

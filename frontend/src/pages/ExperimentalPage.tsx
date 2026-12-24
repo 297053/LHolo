@@ -139,6 +139,8 @@ function LegacyPlacement({ labels, experimental, worldAvailable }: ExperimentalP
 function RangeSettings({ labels, experimental, local }: Pick<ExperimentalPageProps, 'labels' | 'experimental'> & {local?: boolean}) {
   const radiusLabel = labels[local ? 'label.localPlacementRadius' : 'label.placementRadius'];
   const radius = experimental.radius(local ? 'localPlacementRadius' : 'placementRadius');
+  const liquidFillRadiusLabel = labels['label.liquidFillRadius'];
+  const liquidFillRadius = experimental.radius('liquidFillRadius');
   const cooldownLabel = labels['label.autoPlacementCooldown'];
 
   return (
@@ -160,6 +162,23 @@ function RangeSettings({ labels, experimental, local }: Pick<ExperimentalPagePro
             onClick={() => radius.step(1)} />
         </div>
       </LHoloSettingRow>
+
+      {!local ? <>
+        <LHoloSettingRow label={liquidFillRadiusLabel}>
+          <div className="lholo-stepper">
+            <LHoloStepButton direction="dec" disabled={!experimental.ready}
+              onClick={() => liquidFillRadius.step(-1)} />
+            <div className="lholo-stepper-value"
+              style={{ width: Math.max(3.2, Math.min(8, liquidFillRadius.text.length * 0.7 + 1.2)) + 'rem' }}>
+              <LHoloTextField disabled={!experimental.ready} label={liquidFillRadiusLabel} value={liquidFillRadius.text} maxLength={4}
+                onChange={liquidFillRadius.edit} onBlur={liquidFillRadius.commit} />
+            </div>
+            <LHoloStepButton direction="inc" disabled={!experimental.ready}
+              onClick={() => liquidFillRadius.step(1)} />
+          </div>
+        </LHoloSettingRow>
+        <div className="lholo-muted">{labels['hint.liquidFillRadius']}</div>
+      </> : null}
 
       <LHoloSettingRow label={cooldownLabel}>
         <div className="lholo-stepper">

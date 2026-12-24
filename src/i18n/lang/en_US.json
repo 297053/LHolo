@@ -337,6 +337,8 @@
   "hint.assistedDisabled": "Assisted placement is off",
   "label.placementRadius": "Placement radius (1-10)",
   "label.localPlacementRadius": "Placement radius (1-64)",
+  "label.liquidFillRadius": "Liquid fill radius (1-10)",
+  "hint.liquidFillRadius": "Sets water/lava fill range independently. It can exceed the placement/destruction radius to keep a containment wall outside the mined area; placement is still limited by interaction reach.",
   "label.autoPlacementCooldown": "Auto-place cooldown after a projected block is broken (0-60 s)",
   "label.rangeDestroyStepMultiplier": "Range destruction speed (experimental, 1/2/4/8/16/32 targets per frame)",
   "hint.rangeDestroyStepMultiplier": "Advances the vanilla break progress of 1, 2, 4, 8, 16 or 32 targets in the same frame. Each target keeps its own progress and the block-to-block cooldown is skipped, so survival servers keep accepting the breaks. 1 matches normal vanilla speed and needs no extra tick-rate mod; higher values are faster but cost more per frame. The same value is also the range-placement frame budget: range placement runs on the client control frame and sends one explicit placement transaction per target, so a frame can place several blocks at their exact cells.",

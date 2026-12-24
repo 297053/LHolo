@@ -337,6 +337,8 @@
   "hint.assistedDisabled": "辅助放置未开启",
   "label.placementRadius": "放置半径（范围 1～10）",
   "label.localPlacementRadius": "放置半径（范围 1～64）",
+  "label.liquidFillRadius": "液体填充半径（范围 1～10）",
+  "hint.liquidFillRadius": "独立控制水/岩浆填充范围，可大于范围放置与范围破坏半径，用于在挖掘区外围保留挡液墙；实际放置仍受游戏交互距离限制。",
   "label.autoPlacementCooldown": "投影方块被破坏自动放置冷却时长（范围 0～60 秒）",
   "label.rangeDestroyStepMultiplier": "范围破坏速度（实验性，1/2/4/8/16/32：每帧同时破坏的目标数）",
   "hint.rangeDestroyStepMultiplier": "每帧同时对 1、2、4、8、16 或 32 个目标推进原版破坏进度；每个目标单独保存破坏进度并跳过方块间冷却，因此生存模式可正常生效。1 为原版单目标速度，不需要额外装 4 倍时钟模组；数值越大越快，客户端开销也越高。 该档位同时是范围放置的每帧放置目标数：范围放置由客户端控制帧驱动，每个目标发送一次落点明确的放置事务，一帧可放置多个方块且不会放偏。",

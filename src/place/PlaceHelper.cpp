@@ -147,7 +147,7 @@ void setLiquidFillMode(LiquidFillMode mode) {
     logger().info(
         "Liquid fill enabled ({}), radius {}",
         mode == LiquidFillMode::Water ? "water" : "lava",
-        state.radius()
+        state.liquidFillRadius()
     );
     // Fill and destruction are driven by different ticks (world tick vs control
     // frame). Enabling destruction here is what lets the user keep both active;
@@ -208,6 +208,14 @@ void setPlacementRadius(int radius) {
 
 int getPlacementRadius() {
     return placementState().radius();
+}
+
+void setLiquidFillRadius(int radius) {
+    placementState().setLiquidFillRadius(std::clamp(radius, 1, 10));
+}
+
+int getLiquidFillRadius() {
+    return placementState().liquidFillRadius();
 }
 
 void setLocalPlacementRadius(int radius) { placementState().setLocalRadius(std::clamp(radius, 1, 64)); }

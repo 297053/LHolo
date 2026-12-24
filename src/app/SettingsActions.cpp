@@ -61,7 +61,7 @@ SettingsSnapshot snapshot() {
         place::getPlacementRadius(), place::getAutoPlacementBreakCooldownSeconds(), activeMode(),
         std::string{i18n::languagePreferenceCode()}, ui().uiScalePercent(), ui().writeHudEnabled(), ui().captureHudEnabled(), place::getLocalPlacementRadius(), place::getLocalPlacementLiquidsDisabled(), place::getLocalShulkerRestock(), place::getLocalCreativeRestock(), place::getLocalCreativeRestockOverwrite(),
         pauseMenuButton.locked, pauseMenuButton.enabled, place::getRangeDestroyStepMultiplier(), place::getFillLockBlock(), place::getFillWithDestroy(), place::getRangePrecisePlace(),
-        mining::isNoBreakDelay(), mining::getMiningSpeed() > 1, inventory::isHandRestock()}, {}, 0,
+        mining::isNoBreakDelay(), mining::getMiningSpeed() > 1, inventory::isHandRestock(), place::getLiquidFillRadius()}, {}, 0,
         structure::detail::StructureSession::getInstance().transformEditorState().context, ack,
         ui().experimentalConsentGiven(), accepted, place::localRangeAvailable()};
     for (std::size_t n = 0; n < s.hotkeys.size(); ++n) {
@@ -99,6 +99,7 @@ bool applyField(SettingsField field, SettingsValue const& value) {
     case F::LocalLiquidsDisabled: place::setLocalPlacementLiquidsDisabled(std::get<bool>(value)); return false;
     case F::LocalRadius: place::setLocalPlacementRadius(std::get<int>(value)); return false;
     case F::Radius: place::setPlacementRadius(std::get<int>(value)); return false;
+    case F::LiquidFillRadius: place::setLiquidFillRadius(std::get<int>(value)); return false;
     case F::Cooldown: place::setAutoPlacementBreakCooldownSeconds(std::get<int>(value)); return false;
     case F::Mode: setMode(std::get<int>(value)); return false;
     case F::Language: return i18n::setLanguageByCode(std::get<std::string>(value));
@@ -139,7 +140,7 @@ bool validSettingsIntent(SettingsIntent const& i) {
         case F::HudPosition: case F::MaterialHudPosition: return integer(0, 3);
         case F::Mode: return integer(0, 9);
         case F::MaterialHudMaxItems: return integer(settings::kMinMaterialHudItems, settings::kMaxMaterialHudItems);
-        case F::Radius: return integer(1, 10);
+        case F::Radius: case F::LiquidFillRadius: return integer(1, 10);
         case F::LocalRadius: return integer(1, 64);
         case F::Cooldown: return integer(0, 60);
         case F::UiScalePercent: return integer(50, 200);

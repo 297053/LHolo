@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 import type {SettingsControls} from './useSettings';
 export type AssistedPlacementMode = 'manual' | 'easy' | 'range' | 'destroy' | 'waterFill' | 'lavaFill';
 export type ExperimentalConsentTarget = 'view' | AssistedPlacementMode | null;
-type RangeField = 'placementRadius' | 'localPlacementRadius' | 'autoPlacementCooldown';
+type RangeField = 'placementRadius' | 'liquidFillRadius' | 'localPlacementRadius' | 'autoPlacementCooldown';
 // Legacy session mode ids. 4-6 are reserved for the singleplayer local
 // placement modes, range destruction uses 7 and liquid fill uses 8-9.
 const modeNumbers: Record<AssistedPlacementMode, number> = {manual: 1, easy: 2, range: 3, destroy: 7, waterFill: 8, lavaFill: 9};
@@ -27,7 +27,7 @@ export function useExperimentalSettings(settings: SettingsControls) {
     if (pendingConsentFeature && settings.canCommand)
       settings.command('consent', undefined, pendingConsentFeature === 'view' ? 0 : modeNumbers[pendingConsentFeature]);
   };
-  const maximum = (field: string) => field === 'placementRadius' ? 10 : field === 'localPlacementRadius' ? 64 : 60;
+  const maximum = (field: string) => field === 'placementRadius' || field === 'liquidFillRadius' ? 10 : field === 'localPlacementRadius' ? 64 : 60;
   const minimum = (field: string) => field === 'autoPlacementCooldown' ? 0 : 1;
   const edit = (field: RangeField, value: string) => {
     setText(previous => ({...previous, [field]: value}));
@@ -78,7 +78,7 @@ export function useExperimentalSettings(settings: SettingsControls) {
     setHandRestock: (checked: boolean) => settings.change('handRestock', checked),
     toggleLocalRange: (checked: boolean) => settings.change('activeMode', checked ? 4 : 0),
     openInfoModal: () => setModal('view'), closeModal: () => setModal(null), confirmConsent, toggleMode,
-    radius: (field: 'placementRadius' | 'localPlacementRadius') => ({
+    radius: (field: 'placementRadius' | 'liquidFillRadius' | 'localPlacementRadius') => ({
       text: text[field] ?? String(settings.values[field]),
       edit: (value: string) => edit(field, value),
       commit: () => commit(field),

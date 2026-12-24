@@ -337,6 +337,8 @@
   "hint.assistedDisabled": "Colocação assistida desativada",
   "label.placementRadius": "Raio de colocação (1-10)",
   "label.localPlacementRadius": "Raio de colocação (1-64)",
+  "label.liquidFillRadius": "Raio de preenchimento de líquidos (1-10)",
+  "hint.liquidFillRadius": "Define o alcance de água/lava separadamente. Pode ser maior que o raio de colocação/destruição para manter uma parede ao redor da área minerada; o alcance de interação ainda se aplica.",
   "label.autoPlacementCooldown": "Tempo de recarga após quebrar um bloco projetado (0-60 s)",
   "label.rangeDestroyStepMultiplier": "Velocidade da destruição em alcance (experimental, 1/2/4/8/16/32 alvos por quadro)",
   "hint.rangeDestroyStepMultiplier": "Avança o progresso vanilla de quebra de 1, 2, 4, 8, 16 ou 32 alvos no mesmo quadro. Cada alvo mantém seu próprio progresso e a espera entre blocos é ignorada, então servidores de sobrevivência continuam aceitando. 1 equivale à velocidade vanilla de um alvo e dispensa mods de tick extra; valores maiores são mais rápidos, mas custam mais por quadro. O mesmo valor também é o limite de alvos da colocação em área por quadro: ela roda no quadro de controle do cliente e envia uma transação explícita por alvo, colocando vários blocos por quadro exatamente nas células pedidas.",

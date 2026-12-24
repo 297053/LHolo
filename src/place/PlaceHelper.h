@@ -65,6 +65,8 @@ LocalPlacementMode getLocalPlacementMode();
 bool localRangeAvailable();
 void setPlacementRadius(int radius);
 int  getPlacementRadius();
+void setLiquidFillRadius(int radius);
+int  getLiquidFillRadius();
 void setLocalPlacementRadius(int radius);
 int getLocalPlacementRadius();
 void setLocalPlacementLiquidsDisabled(bool disabled);

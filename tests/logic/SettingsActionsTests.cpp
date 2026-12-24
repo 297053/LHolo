@@ -30,6 +30,8 @@ void setManualMode(bool v) { if (!v) detail::PlacementState::getInstance().reset
 bool isManualMode() { return detail::PlacementState::getInstance().manualMode(); }
 void setPlacementRadius(int v) { detail::PlacementState::getInstance().setRadius(v); }
 int getPlacementRadius() { return detail::PlacementState::getInstance().radius(); }
+void setLiquidFillRadius(int v) { detail::PlacementState::getInstance().setLiquidFillRadius(v); }
+int getLiquidFillRadius() { return detail::PlacementState::getInstance().liquidFillRadius(); }
 void setLocalPlacementRadius(int v) { detail::PlacementState::getInstance().setLocalRadius(v); }
 int getLocalPlacementRadius() { return detail::PlacementState::getInstance().localRadius(); }
 void setLocalPlacementLiquidsDisabled(bool v) { detail::PlacementState::getInstance().setLocalLiquidsDisabled(v); }
@@ -187,6 +189,13 @@ int runSettingsActionsTests() {
     check(!apply(F::RangePrecisePlace, false) && !place::getRangePrecisePlace(), "precise range placement can be turned off");
     place::setPlacementRadius(4);
     check(!apply(F::Radius, 2) && getSettingsSnapshot().accepted && place::getPlacementRadius() == 2, "legacy radius is session-only");
+    place::setLiquidFillRadius(4);
+    check(!apply(F::LiquidFillRadius, 6) && place::getLiquidFillRadius() == 6 && place::getPlacementRadius() == 2,
+          "liquid fill radius is independent of placement radius");
+    bad = j; bad["field"] = "liquidFillRadius"; bad["expected"] = 6; bad["value"] = 0;
+    check(!oreui::parseSettingsIntent(bad.dump()), "liquid fill radius rejects zero");
+    bad["value"] = 11;
+    check(!oreui::parseSettingsIntent(bad.dump()), "liquid fill radius rejects values above ten");
     check(!apply(F::LocalCreativeRestock, true) && getSettingsSnapshot().accepted && place::getLocalCreativeRestock(), "creative restock is session-only");
     check(!place::getLocalCreativeRestockOverwrite() && !std::get<bool>(getSettingsSnapshot().values[static_cast<std::size_t>(F::LocalCreativeRestockOverwrite)]),
           "creative restock overwrite defaults off");

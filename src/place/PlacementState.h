@@ -102,6 +102,10 @@ public:
     void setManualMode(bool manual);
     [[nodiscard]] int radius() const;
     void setRadius(int radius);
+    // Liquid fill has its own scan radius so it can build a containment wall
+    // outside the smaller range-placement/destruction radius.
+    [[nodiscard]] int liquidFillRadius() const { return mLiquidFillRadius.load(); }
+    void setLiquidFillRadius(int radius) { mLiquidFillRadius.store(radius); }
     [[nodiscard]] int localRadius() const { return mLocalRadius.load(); }
     void setLocalRadius(int radius) { mLocalRadius.store(radius); }
     [[nodiscard]] bool localLiquidsDisabled() const { return mLocalLiquidsDisabled.load(); }
@@ -159,6 +163,7 @@ private:
     std::atomic_bool     mFillBacklog{false};
     std::atomic_bool     mManualMode{false};
     std::atomic_int      mRadius{4};
+    std::atomic_int      mLiquidFillRadius{4};
     std::atomic_int      mLocalRadius{4};
     std::atomic_bool     mLocalLiquidsDisabled{true};
     std::atomic_bool     mLocalShulkerRestock{};

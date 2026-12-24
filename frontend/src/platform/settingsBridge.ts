@@ -5,7 +5,7 @@ export interface SettingsValues {
   hudShowOverallProgress: boolean; hudShowProgress: boolean; hudShowProjectedBlockName: boolean;
   hudShowWrongState: boolean; hudShowWrongType: boolean; hudShowExtraBlocks: boolean;
   materialHudEnabled: boolean; materialHudStackConversion: boolean; materialHudMaxItems: number; materialHudPosition: number; altWheelOffsetEnabled: boolean;
-  placementRadius: number; localPlacementRadius: number; localPlacementLiquidsDisabled: boolean; localShulkerRestock: boolean; localCreativeRestock: boolean; localCreativeRestockOverwrite: boolean; autoPlacementCooldown: number; activeMode: number; language: string; uiScalePercent: number; pauseMenuButtonLocked: boolean; pauseMenuButtonEnabled: boolean; rangeDestroyStepMultiplier: number; fillLockBlock: boolean; fillWithDestroy: boolean; rangePrecisePlace: boolean;
+  placementRadius: number; liquidFillRadius: number; localPlacementRadius: number; localPlacementLiquidsDisabled: boolean; localShulkerRestock: boolean; localCreativeRestock: boolean; localCreativeRestockOverwrite: boolean; autoPlacementCooldown: number; activeMode: number; language: string; uiScalePercent: number; pauseMenuButtonLocked: boolean; pauseMenuButtonEnabled: boolean; rangeDestroyStepMultiplier: number; fillLockBlock: boolean; fillWithDestroy: boolean; rangePrecisePlace: boolean;
   miningNoBreakDelay: boolean; miningSpeed4x: boolean; handRestock: boolean;
 }
 export type SettingsField = keyof SettingsValues;
@@ -36,6 +36,7 @@ export function parseSettings(payload: string): SettingsState {
   if (v && !stepMultiplier(v.rangeDestroyStepMultiplier)) v.rangeDestroyStepMultiplier = 2;
   if (!v || !boolFields.every(k => typeof v[k] === 'boolean') || !integer(v.hudPosition, 0, 3)
     || !integer(v.materialHudMaxItems, 1, 50) || !integer(v.materialHudPosition, 0, 3) || !integer(v.placementRadius, 1, 10)
+    || !integer(v.liquidFillRadius, 1, 10)
     || !integer(v.localPlacementRadius, 1, 64)
     || !integer(v.autoPlacementCooldown, 0, 60) || !integer(v.activeMode, 0, 9) || typeof v.language !== 'string'
     || !stepMultiplier(v.rangeDestroyStepMultiplier)

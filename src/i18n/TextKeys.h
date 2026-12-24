@@ -399,6 +399,8 @@
     LHOLO_TEXT_KEY("hint.assistedDisabled", HintAssistedDisabled, "")                                    \
     LHOLO_TEXT_KEY("label.placementRadius", LabelPlacementRadius, "")                                    \
     LHOLO_TEXT_KEY("label.localPlacementRadius", LabelLocalPlacementRadius, "")                                    \
+    LHOLO_TEXT_KEY("label.liquidFillRadius", LabelLiquidFillRadius, "")                                            \
+    LHOLO_TEXT_KEY("hint.liquidFillRadius", HintLiquidFillRadius, "")                                              \
     LHOLO_TEXT_KEY("label.autoPlacementCooldown", LabelAutoPlacementCooldown, "")                        \
     LHOLO_TEXT_KEY("label.rangeDestroyStepMultiplier", LabelRangeDestroyStepMultiplier, "")              \
     LHOLO_TEXT_KEY("hint.rangeDestroyStepMultiplier", HintRangeDestroyStepMultiplier, "")                \
