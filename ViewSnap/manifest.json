@@ -1,0 +1,9 @@
+{
+  "name": "${modName}",
+  "entry": "${modFile}",
+  "version": "${modVersion}",
+  "type": "native",
+  "platform": "${modPlatform}",
+  "description": "视角按固定角度跳变，方便对齐世界东南西北并沿世界轴平行移动 / Stepped camera rotation for cardinal alignment",
+  "author": "Cat66"
+}
