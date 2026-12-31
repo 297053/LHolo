@@ -666,6 +666,11 @@ bool resolveOrientedPlacement(
 // around its vanilla advance; the post-break cooldown is cleared so the frame's
 // extra advances are not rejected. This is the mining-clock multiplier: the
 // client advances N targets per frame instead of one, and 1 keeps vanilla speed.
+// Every target advanced in one frame must share a block type: the player holds a
+// single tool, so a batch mixing stone/dirt/wood would leave the blocks the held
+// tool cannot mine at zero progress and stall the whole batch until the hotbar
+// is switched by hand. Type is taken from the target already in progress, or the
+// nearest candidate, and everything else waits for a later frame.
 constexpr int kMaxRangeDestroyTargetsPerFrame = 32;
 
 struct RangeDestroySlot {
@@ -755,6 +760,30 @@ void tickRangeDestroyImpl(LocalPlayer& player) {
     }
     sVanillaBreak.reset();
 
+    auto const blockTypeOf = [&](BlockPos const& pos) -> BlockType const* {
+        return &region.getBlock(pos).getBlockType();
+    };
+    // Pick the single block type this frame works on. An in-progress target wins
+    // so its progress keeps accumulating; otherwise the nearest candidate starts
+    // the batch. Blocks of any other type are skipped, not reset, and are picked
+    // up in a later frame once this type is exhausted.
+    BlockType const* frameType = nullptr;
+    for (auto const& slot : sActiveBreaks) {
+        if (!slot) continue;
+        if (!stillTargeted(slot->pos) || region.getBlock(slot->pos).isAir() || !inReach(slot->pos)) continue;
+        frameType = blockTypeOf(slot->pos);
+        break;
+    }
+    if (!frameType) {
+        for (auto const& cand : candidates) {
+            BlockPos const cell{cand.x, cand.y, cand.z};
+            if (region.getBlock(cell).isAir() || !inReach(cell)) continue;
+            frameType = blockTypeOf(cell);
+            break;
+        }
+    }
+    if (!frameType) return;
+
     // 1) Advance the breaks already in progress.
     for (auto& slot : sActiveBreaks) {
         if (budget <= 0) break;
@@ -764,6 +793,9 @@ void tickRangeDestroyImpl(LocalPlayer& player) {
             slot.reset();
             continue;
         }
+        // Skip other block types this frame; their saved progress survives and
+        // they become the frame's type once this type is used up.
+        if (blockTypeOf(pos) != frameType) continue;
 
         prepare(pos, slot->progress);
         bool hasDestroyed = false;
@@ -781,6 +813,7 @@ void tickRangeDestroyImpl(LocalPlayer& player) {
         if (budget <= 0) break;
         BlockPos const cell{cand.x, cand.y, cand.z};
         if (region.getBlock(cell).isAir() || !inReach(cell)) continue;
+        if (blockTypeOf(cell) != frameType) continue;
         bool const alreadyActive = std::any_of(sActiveBreaks.begin(), sActiveBreaks.end(), [&](auto const& slot) {
             return slot && slot->pos.x == cell.x && slot->pos.y == cell.y && slot->pos.z == cell.z;
         });
