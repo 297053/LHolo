@@ -95,11 +95,11 @@ function LegacyPlacement({ labels, experimental, worldAvailable }: ExperimentalP
         value={experimental.activeMode === 'destroy'}
         onChange={checked => experimental.toggleMode('destroy', checked)} />
       <LHoloCheckbox row disabled={!worldAvailable || !experimental.canCommand} label={labels['checkbox.fillWater']}
-        value={experimental.activeMode === 'waterFill'}
-        onChange={checked => experimental.toggleMode('waterFill', checked)} />
+        value={experimental.fillWaterEnabled}
+        onChange={checked => experimental.toggleFill('water', checked)} />
       <LHoloCheckbox row disabled={!worldAvailable || !experimental.canCommand} label={labels['checkbox.fillLava']}
-        value={experimental.activeMode === 'lavaFill'}
-        onChange={checked => experimental.toggleMode('lavaFill', checked)} />
+        value={experimental.fillLavaEnabled}
+        onChange={checked => experimental.toggleFill('lava', checked)} />
       <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.fillLockBlock']}
         value={experimental.fillLockBlock} onChange={experimental.setFillLockBlock} />
       <LHoloCheckbox row disabled={!experimental.ready} label={labels['checkbox.fillWithDestroy']}
@@ -122,9 +122,11 @@ function LegacyPlacement({ labels, experimental, worldAvailable }: ExperimentalP
       <div className="lholo-muted">{labels['hint.handRestock']}</div>
     </LHoloSectionGroup>
 
-    {experimental.activeMode ? (
+    {experimental.activeMode || experimental.fillWaterEnabled || experimental.fillLavaEnabled ? (
       <div className="lholo-status">
-        {labels['hint.modeEnabled'].replace('%s', labels[modeKeyById[experimental.activeMode]])}
+        {labels['hint.modeEnabled'].replace('%s', experimental.activeMode
+          ? labels[modeKeyById[experimental.activeMode]]
+          : `${labels['mode.fillWater']}+${labels['mode.fillLava']}`)}
       </div>
     ) : !experimental.experimentalConsent ? (
       <div className="lholo-muted">{labels['hint.assistedDisabledByConsent']}</div>

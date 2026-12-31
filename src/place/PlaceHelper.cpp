@@ -146,7 +146,9 @@ void setLiquidFillMode(LiquidFillMode mode) {
     }
     logger().info(
         "Liquid fill enabled ({}), radius {}",
-        mode == LiquidFillMode::Water ? "water" : "lava",
+        mode == LiquidFillMode::Both ? "water+lava"
+            : mode == LiquidFillMode::Water ? "water"
+                                            : "lava",
         state.liquidFillRadius()
     );
     // Fill and destruction are driven by different ticks (world tick vs control
@@ -159,6 +161,7 @@ LiquidFillMode getLiquidFillMode() {
     switch (placementState().liquidFillMode()) {
     case 1: return LiquidFillMode::Water;
     case 2: return LiquidFillMode::Lava;
+    case 3: return LiquidFillMode::Both;
     default: return LiquidFillMode::Off;
     }
 }

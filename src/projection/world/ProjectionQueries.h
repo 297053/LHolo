@@ -48,6 +48,7 @@ std::vector<RangeCandidate> queryRangeDestroyProjectionCells(
 std::vector<BlockPos> filterLiquidFillCells(
     ProjectionState const&         root,
     std::vector<BlockPos> const&   cells,
+    bool                           water,
     bool                           lava
 );
 

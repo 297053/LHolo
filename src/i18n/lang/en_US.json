@@ -330,7 +330,7 @@
   "mode.rangeDestroy": "Range destruction",
   "mode.fillWater": "Water fill",
   "mode.fillLava": "Lava fill",
-  "hint.fillLiquid": "Fill modes automatically pick a block from your inventory: a usable held block is used first, otherwise another hotbar slot is selected, or a backpack block is swapped in. Only water/lava sources are replaced; flowing liquid recedes once its source is gone. Switch to range destruction afterwards to break the filled blocks and drain the area.",
+  "hint.fillLiquid": "Fill modes automatically pick a block from your inventory: a usable held block is used first, otherwise another hotbar slot is selected, or a backpack block is swapped in. Water and lava can be enabled together, and both sources and flowing liquid are replaced (placement outpaces liquid spread); sources are filled first so the flow stops early. Switch to range destruction afterwards to break the filled blocks and drain the area.",
   "hint.fillWithDestroy": "Range placement and liquid fill place several blocks per frame and can scatter a wrong block. With this on, range destruction runs alongside them and immediately breaks any cell that does not match the blueprint, then placement continues. Only cells differing from the projection are broken.",
   "hint.modeEnabled": "%s is enabled for this session",
   "hint.assistedDisabledByConsent": "Assisted placement is off (accept the experimental features notice first)",

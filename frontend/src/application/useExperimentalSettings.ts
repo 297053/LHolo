@@ -18,6 +18,18 @@ export function useExperimentalSettings(settings: SettingsControls) {
   const activeNumber = settings.state?.values.activeMode ?? 0;
   const experimentalConsent = settings.state?.consent ?? false;
   const activeMode = numberModes[activeNumber] ?? null;
+  // Water and lava fill can be enabled together (mode 10), so the two checkboxes
+  // read their own flags instead of comparing against one active mode.
+  const fillWaterEnabled = activeNumber === 8 || activeNumber === 10;
+  const fillLavaEnabled = activeNumber === 9 || activeNumber === 10;
+  const toggleFill = (liquid: 'water' | 'lava', checked: boolean) => {
+    if (!settings.canCommand) return;
+    const feature: AssistedPlacementMode = liquid === 'water' ? 'waterFill' : 'lavaFill';
+    if (checked && !experimentalConsent) { setModal(feature); return; }
+    const water = liquid === 'water' ? checked : fillWaterEnabled;
+    const lava = liquid === 'lava' ? checked : fillLavaEnabled;
+    settings.change('activeMode', water && lava ? 10 : water ? 8 : lava ? 9 : 0);
+  };
   const toggleMode = (mode: AssistedPlacementMode, checked: boolean) => {
     if (!settings.canCommand) return;
     if (checked && !experimentalConsent) { setModal(mode); return; }
@@ -48,6 +60,7 @@ export function useExperimentalSettings(settings: SettingsControls) {
     settings.change('rangeDestroyStepMultiplier', values[(index + 1) % values.length]);
   };
   return {ready: settings.ready, canCommand: settings.canCommand, experimentalConsent, activeMode, pendingConsentFeature,
+    fillWaterEnabled, fillLavaEnabled, toggleFill,
     localRangeAvailable: settings.state?.localRangeAvailable ?? false,
     localRangeEnabled: activeNumber === 4,
     localEasyEnabled: activeNumber === 5,

@@ -135,6 +135,7 @@ std::vector<RangeCandidate> queryMissingProjectionCells(
 std::vector<BlockPos> filterLiquidFillCells(
     ProjectionState const&       root,
     std::vector<BlockPos> const& cells,
+    bool                         water,
     bool                         lava
 ) {
     std::vector<BlockPos> result;
@@ -142,12 +143,14 @@ std::vector<BlockPos> filterLiquidFillCells(
 
     // A blueprint cell that already expects this liquid is complete once the
     // world matches it; filling it would fight the design instead of draining.
-    auto const expectsLiquid = [lava](ProjectionState const& file, ProjectionWorldLookup::Key const& key) {
+    auto const expectsLiquid = [water, lava](ProjectionState const& file, ProjectionWorldLookup::Key const& key) {
         if (!file.worldLookup) return false;
         auto const cell = file.worldLookup->cellAt(key);
         if (!cell) return false;
         auto const* expected = cell->block ? cell->block : cell->liquid;
-        return expected && isTargetLiquidBlock(*expected, lava);
+        if (!expected) return false;
+        return (water && isTargetLiquidBlock(*expected, false))
+            || (lava && isTargetLiquidBlock(*expected, true));
     };
     auto const insideBox = [](ProjectionState const& file, ProjectionWorldLookup::Key const& key) {
         return file.worldLookup && file.worldLookup->localCellAt(key).has_value();

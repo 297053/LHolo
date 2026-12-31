@@ -38,7 +38,7 @@ export function parseSettings(payload: string): SettingsState {
     || !integer(v.materialHudMaxItems, 1, 50) || !integer(v.materialHudPosition, 0, 3) || !integer(v.placementRadius, 1, 10)
     || !integer(v.liquidFillRadius, 1, 10)
     || !integer(v.localPlacementRadius, 1, 64)
-    || !integer(v.autoPlacementCooldown, 0, 60) || !integer(v.activeMode, 0, 9) || typeof v.language !== 'string'
+    || !integer(v.autoPlacementCooldown, 0, 60) || !integer(v.activeMode, 0, 10) || typeof v.language !== 'string'
     || !stepMultiplier(v.rangeDestroyStepMultiplier)
     || !integer(v.uiScalePercent, 50, 200)
     || !id(s.context) || !id(s.ack) || !id(s.hotkeysRevision) || typeof s.accepted !== 'boolean' || typeof s.consent !== 'boolean' || typeof s.localRangeAvailable !== 'boolean'

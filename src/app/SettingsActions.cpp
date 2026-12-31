@@ -23,6 +23,7 @@ int activeMode() {
     if (localMode == place::LocalPlacementMode::Easy) return 5;
     if (localMode == place::LocalPlacementMode::Manual) return 6;
     auto const fillMode = place::getLiquidFillMode();
+    if (fillMode == place::LiquidFillMode::Both) return 10;
     if (fillMode == place::LiquidFillMode::Water) return 8;
     if (fillMode == place::LiquidFillMode::Lava) return 9;
     return place::isManualMode() ? 1
@@ -41,9 +42,10 @@ void setMode(int mode) {
     if (mode == 5) localMode = LocalMode::Easy;
     if (mode == 6) localMode = LocalMode::Manual;
     place::setLocalPlacementMode(localMode);
-    place::setLiquidFillMode(mode == 8 ? place::LiquidFillMode::Water
-        : mode == 9 ? place::LiquidFillMode::Lava
-        : place::LiquidFillMode::Off);
+    place::setLiquidFillMode(mode == 10 ? place::LiquidFillMode::Both
+        : mode == 8                     ? place::LiquidFillMode::Water
+        : mode == 9                     ? place::LiquidFillMode::Lava
+                                        : place::LiquidFillMode::Off);
     if (mode == 1) place::setManualMode(true);
     if (mode == 2) place::setEnabled(true);
     if (mode == 3) place::setRangeEnabled(true);
@@ -125,10 +127,11 @@ bool applyField(SettingsField field, SettingsValue const& value) {
 bool validSettingsIntent(SettingsIntent const& i) {
     if (!i.id) return false;
     if (i.action == SettingsAction::Consent)
-        return std::holds_alternative<int>(i.expected) && std::get<int>(i.expected) >= 0 && std::get<int>(i.expected) <= 9
+        return std::holds_alternative<int>(i.expected) && std::get<int>(i.expected) >= 0 && std::get<int>(i.expected) <= 10
             && std::holds_alternative<int>(i.value)
             && ((std::get<int>(i.value) >= 0 && std::get<int>(i.value) <= 3)
-                || std::get<int>(i.value) == 7 || std::get<int>(i.value) == 8 || std::get<int>(i.value) == 9);
+                || std::get<int>(i.value) == 7 || std::get<int>(i.value) == 8 || std::get<int>(i.value) == 9
+                || std::get<int>(i.value) == 10);
     if (i.action == SettingsAction::ResetHotkeys || i.action == SettingsAction::ResetPauseMenuButtonPosition) return true;
     if (i.action == SettingsAction::BeginCapture || i.action == SettingsAction::ResetHotkey || i.action == SettingsAction::ClearHotkey)
         return i.slot < input::kHotkeyCount;
@@ -138,7 +141,7 @@ bool validSettingsIntent(SettingsIntent const& i) {
         auto integer = [&](int low, int high) { auto n = std::get_if<int>(&v); return n && *n >= low && *n <= high; };
         switch (i.field) {
         case F::HudPosition: case F::MaterialHudPosition: return integer(0, 3);
-        case F::Mode: return integer(0, 9);
+        case F::Mode: return integer(0, 10);
         case F::MaterialHudMaxItems: return integer(settings::kMinMaterialHudItems, settings::kMaxMaterialHudItems);
         case F::Radius: case F::LiquidFillRadius: return integer(1, 10);
         case F::LocalRadius: return integer(1, 64);

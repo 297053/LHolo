@@ -83,7 +83,7 @@ std::vector<RangeCandidate> queryRangeDestroyCellsInRange(
 // kind being filled, so a designed water pool is never filled with the held
 // block while looking for lava (and vice versa).
 std::vector<BlockPos> filterProjectedCells(
-    LocalPlayer& player, std::vector<BlockPos> const& cells, bool lava);
+    LocalPlayer& player, std::vector<BlockPos> const& cells, bool water, bool lava);
 std::optional<RangeCandidate> queryCurrentPlacementCandidate(BlockPos const& position, int dimension);
 
 } // namespace lholo::projection

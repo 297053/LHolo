@@ -291,13 +291,13 @@ std::vector<RangeCandidate> queryRangeDestroyCellsInRange(
 }
 
 std::vector<BlockPos> filterProjectedCells(
-    LocalPlayer& player, std::vector<BlockPos> const& cells, bool lava) {
+    LocalPlayer& player, std::vector<BlockPos> const& cells, bool water, bool lava) {
     std::vector<BlockPos> result;
     detail::ProjectionSession::getInstance().withLockedState(
         [&](detail::ProjectionState& state, detail::WorldWireframes&) {
             if (!state.enabled || !state.structure) return;
             if (!projectionWorldViewMatches(state, player)) return;
-            result = detail::filterLiquidFillCells(state, cells, lava);
+            result = detail::filterLiquidFillCells(state, cells, water, lava);
         }
     );
     return result;

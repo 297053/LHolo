@@ -1011,17 +1011,21 @@ void tickRangePlaceImpl(LocalPlayer& player, PlacementContext const& placementCo
 
 // Liquid fill: projected water/lava cells are replaced by the block held in the
 // selected hotbar slot, so survival players can drain liquids that cannot be
-// mined and then break the filled blocks with range destruction. Only source
-// blocks are targets: replacing a source makes the flowing liquid it feeds
-// recede by itself, so time is not spent chasing every flowing cell and the
-// fill never spreads more flowing liquid.
+// mined and then break the filled blocks with range destruction. Flowing cells
+// are targets too: multi-block fill runs faster than liquid spreads, so the
+// source no longer has to be drained first. Sources are still placed first (see
+// tickLiquidFillImpl) because capping the source stops the flow altogether.
 bool isFillTargetLiquid(Block const& block, LiquidFillMode mode) {
     if (!block.getBlockType().mMaterial->mLiquid) return false;
-    if (!BlockUtils::isLiquidSource(block)) return false;
     auto const key = block::materialKey(block.getTypeName());
-    if (mode == LiquidFillMode::Water) return key == "minecraft:water";
-    if (mode == LiquidFillMode::Lava) return key == "minecraft:lava";
-    return false;
+    bool const water = key == "minecraft:water";
+    bool const lava  = key == "minecraft:lava";
+    switch (mode) {
+    case LiquidFillMode::Water: return water;
+    case LiquidFillMode::Lava: return lava;
+    case LiquidFillMode::Both: return water || lava;
+    default: return false;
+    }
 }
 
 // A fill block is any inventory item that places a non-liquid block.
@@ -1115,7 +1119,9 @@ void tickLiquidFillImpl(LocalPlayer& player, PlacementContext const& placementCo
         return;
     }
 
-    auto projected = projection::filterProjectedCells(player, liquids, mode == LiquidFillMode::Lava);
+    bool const fillWater = mode != LiquidFillMode::Lava;
+    bool const fillLava  = mode != LiquidFillMode::Water;
+    auto projected = projection::filterProjectedCells(player, liquids, fillWater, fillLava);
     auto const distanceSquared = [&](BlockPos const& p) {
         float const dx = static_cast<float>(p.x) + 0.5f - center.x;
         float const dy = static_cast<float>(p.y) + 0.5f - center.y;
@@ -1124,6 +1130,11 @@ void tickLiquidFillImpl(LocalPlayer& player, PlacementContext const& placementCo
     };
     std::sort(projected.begin(), projected.end(), [&](BlockPos const& a, BlockPos const& b) {
         return distanceSquared(a) < distanceSquared(b);
+    });
+    // Sources first: capping a source stops the liquid it feeds, so the flowing
+    // cells that remain are already receding while they wait in the queue.
+    std::stable_partition(projected.begin(), projected.end(), [&](BlockPos const& pos) {
+        return BlockUtils::isLiquidSource(region.getBlock(pos));
     });
 
     // Range destruction is paused only while a liquid target is within reach.

@@ -94,8 +94,15 @@ HudContent readHudContent() {
         else if (place::isEnabled() || place::getLocalPlacementMode() == place::LocalPlacementMode::Easy) data.placementMode = i18n::tr(TextKey::ModeEasy);
         else if (place::isRangeEnabled() || place::getLocalPlacementMode() == place::LocalPlacementMode::Range) data.placementMode = i18n::tr(TextKey::ModeRange);
         else if (place::isRangeDestroyEnabled()) data.placementMode = i18n::tr(TextKey::ModeRangeDestroy);
-        if (place::getLiquidFillMode() == place::LiquidFillMode::Water) data.placementMode = i18n::tr(TextKey::ModeFillWater);
-        else if (place::getLiquidFillMode() == place::LiquidFillMode::Lava) data.placementMode = i18n::tr(TextKey::ModeFillLava);
+        switch (place::getLiquidFillMode()) {
+        case place::LiquidFillMode::Water: data.placementMode = i18n::tr(TextKey::ModeFillWater); break;
+        case place::LiquidFillMode::Lava: data.placementMode = i18n::tr(TextKey::ModeFillLava); break;
+        case place::LiquidFillMode::Both:
+            data.placementMode =
+                std::string{i18n::tr(TextKey::ModeFillWater)} + "+" + i18n::tr(TextKey::ModeFillLava);
+            break;
+        default: break;
+        }
         result.projection = makeProjectionHud(settings, data);
     }
     if (materialEnabled) {

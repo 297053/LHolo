@@ -330,7 +330,7 @@
   "mode.rangeDestroy": "Destruição em alcance",
   "mode.fillWater": "Preenchimento de água",
   "mode.fillLava": "Preenchimento de lava",
-  "hint.fillLiquid": "Os modos de preenchimento escolhem um bloco do inventário automaticamente: usa o bloco na mão se servir, senão troca de slot na barra rápida ou traz um bloco da mochila. Só as fontes de água/lava são substituídas; o líquido em fluxo recua quando a fonte some. Depois troque para destruição em alcance para quebrar os blocos e drenar.",
+  "hint.fillLiquid": "Os modos de preenchimento escolhem um bloco do inventário automaticamente: usa o bloco na mão se servir, senão troca de slot na barra rápida ou traz um bloco da mochila. Água e lava podem ser ativadas juntas; tanto as fontes quanto o líquido em fluxo são substituídos (a colocação é mais rápida que o espalhamento), e as fontes são preenchidas primeiro para conter o fluxo. Depois troque para destruição em alcance para quebrar os blocos e drenar.",
   "hint.fillWithDestroy": "A colocação em área e o preenchimento colocam vários blocos por quadro e podem errar uma célula. Ligado, a destruição em alcance roda junto e quebra na hora qualquer bloco que não combine com o projeto, depois a colocação continua. Só células diferentes da projeção são quebradas.",
   "hint.modeEnabled": "%s está ativado para esta sessão",
   "hint.assistedDisabledByConsent": "Colocação assistida desativada (aceite o aviso de recursos experimentais primeiro)",

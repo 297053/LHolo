@@ -36,7 +36,7 @@ int  getRangeDestroyStepMultiplier();
 // Liquid fill: replace projected water/lava cells with the block held in the
 // selected hotbar slot, so survival players can drain liquids that cannot be
 // mined, then run range destruction on the filled blocks.
-enum class LiquidFillMode { Off, Water, Lava };
+enum class LiquidFillMode { Off, Water, Lava, Both };
 void setLiquidFillMode(LiquidFillMode mode);
 LiquidFillMode getLiquidFillMode();
 // When locked, only the block type held at lock time may be used for filling.
