@@ -66,6 +66,7 @@ LiquidFillMode getLiquidFillMode() {
     switch (detail::PlacementState::getInstance().liquidFillMode()) {
     case 1: return LiquidFillMode::Water;
     case 2: return LiquidFillMode::Lava;
+    case 3: return LiquidFillMode::Both;
     default: return LiquidFillMode::Off;
     }
 }
@@ -120,6 +121,8 @@ int runSettingsActionsTests() {
     bad["value"] = 9;
     check(oreui::parseSettingsIntent(bad.dump()).has_value(), "lava fill mode accepted");
     bad["value"] = 10;
+    check(oreui::parseSettingsIntent(bad.dump()).has_value(), "combined water and lava fill accepted");
+    bad["value"] = 11;
     check(!oreui::parseSettingsIntent(bad.dump()), "mode range");
     bad["field"] = "placementRadius"; bad["expected"] = 1; bad["value"] = 18446744073709551615ULL;
     check(!oreui::parseSettingsIntent(bad.dump()), "integer overflow rejected");
@@ -180,6 +183,10 @@ int runSettingsActionsTests() {
     check(!apply(F::Mode, 9) && place::getLiquidFillMode() == place::LiquidFillMode::Lava, "lava fill replaces water fill");
     check(!apply(F::Mode, 0) && place::getLiquidFillMode() == place::LiquidFillMode::Off, "disabling fill clears the fill lock");
     check(!apply(F::Mode, 8) && place::getLiquidFillMode() == place::LiquidFillMode::Water, "water fill re-enabled");
+    check(!apply(F::Mode, 10) && place::getLiquidFillMode() == place::LiquidFillMode::Both,
+          "water and lava fill can run together");
+    check(!apply(F::Mode, 9) && place::getLiquidFillMode() == place::LiquidFillMode::Lava,
+          "selecting one liquid again drops the combined mode");
     check(!apply(F::FillWithDestroy, true) && place::getFillWithDestroy() && place::isRangeDestroyEnabled(),
           "fill destruction is enabled alongside the fill mode");
     check(!apply(F::Mode, 0) && !place::isRangeDestroyEnabled() && place::getLiquidFillMode() == place::LiquidFillMode::Off,
