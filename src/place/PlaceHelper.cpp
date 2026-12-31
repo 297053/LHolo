@@ -141,7 +141,6 @@ void setLiquidFillMode(LiquidFillMode mode) {
         logger().info("Liquid fill disabled");
         state.setFillLockedBlockName({});
         state.setFillBacklog(false);
-        state.setRangeDestroyEnabled(false);
         return;
     }
     logger().info(
@@ -151,10 +150,10 @@ void setLiquidFillMode(LiquidFillMode mode) {
                                             : "lava",
         state.liquidFillRadius()
     );
-    // Fill and destruction are driven by different ticks (world tick vs control
-    // frame). Enabling destruction here is what lets the user keep both active;
-    // the executor pauses destruction while a liquid target is still reachable.
-    state.setRangeDestroyEnabled(state.fillWithDestroy());
+    // Fill never changes the range-destruction switch. The executor pauses
+    // destruction while a liquid target is reachable (fillBacklog) and resumes
+    // once the liquids are gone, so fill and destruction stay independent of the
+    // place-with-destroy cleanup switch.
 }
 
 LiquidFillMode getLiquidFillMode() {
@@ -168,7 +167,6 @@ LiquidFillMode getLiquidFillMode() {
 
 void setFillWithDestroy(bool enabled) {
     placementState().setFillWithDestroy(enabled);
-    if (placementState().liquidFillMode() != 0) placementState().setRangeDestroyEnabled(enabled);
 }
 
 bool getFillWithDestroy() {

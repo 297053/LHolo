@@ -724,12 +724,11 @@ void tickRangeDestroyImpl(LocalPlayer& player) {
     int budget = targetCount;
 
     // Plain vanilla breaking: one target, GameMode owns its progress and the
-    // block-to-block cooldown is left untouched. Speed 1 asks for exactly this,
-    // and destruction coupled to range placement uses it too, so cleanup after a
-    // misplaced block advances at normal mining speed instead of the multi-target
-    // clock. No per-target slots, no cooldown reset.
-    bool const vanillaSingle = placementState().rangeDestroyStepMultiplier() == 1
-        || (placementState().rangeEnabled() && placementState().rangeDestroyEnabled());
+    // block-to-block cooldown is left untouched. Only speed 1 asks for this.
+    // Downgrading to it whenever range placement was also running left mining
+    // stuck on a block the held tool cannot break; placement no longer touches
+    // the target count.
+    bool const vanillaSingle = placementState().rangeDestroyStepMultiplier() == 1;
     if (vanillaSingle) {
         for (auto& slot : sActiveBreaks) slot.reset();
         auto const valid = [&](BlockPos const& pos) {

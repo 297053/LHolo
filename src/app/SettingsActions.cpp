@@ -34,8 +34,13 @@ int activeMode() {
 }
 void setMode(int mode) {
     // These are live session controls, deliberately excluded from config persistence.
+    // Range destruction is its own switch, so choosing liquid fill (or leaving it)
+    // must not turn destruction off; otherwise fill and mining could never run at
+    // the same time without the place-with-destroy cleanup switch.
+    bool const keepRangeDestroy = mode == 8 || mode == 9 || mode == 10 || activeMode() >= 8;
     place::setManualMode(false); place::setEnabled(false);
-    place::setRangeEnabled(false); place::setRangeDestroyEnabled(false);
+    place::setRangeEnabled(false);
+    if (!keepRangeDestroy) place::setRangeDestroyEnabled(false);
     using LocalMode = place::LocalPlacementMode;
     auto localMode = LocalMode::Off;
     if (mode == 4) localMode = LocalMode::Range;

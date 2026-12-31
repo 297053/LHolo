@@ -187,10 +187,17 @@ int runSettingsActionsTests() {
           "water and lava fill can run together");
     check(!apply(F::Mode, 9) && place::getLiquidFillMode() == place::LiquidFillMode::Lava,
           "selecting one liquid again drops the combined mode");
-    check(!apply(F::FillWithDestroy, true) && place::getFillWithDestroy() && place::isRangeDestroyEnabled(),
-          "fill destruction is enabled alongside the fill mode");
-    check(!apply(F::Mode, 0) && !place::isRangeDestroyEnabled() && place::getLiquidFillMode() == place::LiquidFillMode::Off,
-          "disabling fill also stops coupled destruction");
+    check(!apply(F::FillWithDestroy, true) && place::getFillWithDestroy() && !place::isRangeDestroyEnabled(),
+          "cleanup switch no longer forces range destruction");
+    check(!apply(F::Mode, 0) && place::getLiquidFillMode() == place::LiquidFillMode::Off,
+          "disabling fill leaves range destruction alone");
+    check(!apply(F::Mode, 7) && place::isRangeDestroyEnabled(), "range destruction switch works on its own");
+    check(!apply(F::Mode, 8) && place::getLiquidFillMode() == place::LiquidFillMode::Water
+          && place::isRangeDestroyEnabled(),
+          "enabling fill keeps range destruction running");
+    check(!apply(F::Mode, 0) && place::getLiquidFillMode() == place::LiquidFillMode::Off
+          && place::isRangeDestroyEnabled(),
+          "disabling fill does not stop range destruction");
     check(!apply(F::FillWithDestroy, false) && !place::getFillWithDestroy(), "fill destruction can be turned off");
     check(!apply(F::RangePrecisePlace, true) && place::getRangePrecisePlace(), "precise range placement is session-only");
     check(!apply(F::RangePrecisePlace, false) && !place::getRangePrecisePlace(), "precise range placement can be turned off");
