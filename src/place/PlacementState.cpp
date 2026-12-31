@@ -38,7 +38,8 @@ int PlacementState::liquidFillMode() const {
     return mLiquidFillMode.load(std::memory_order_acquire);
 }
 void PlacementState::setLiquidFillMode(int mode) {
-    if (mode != 1 && mode != 2) mode = 0;
+    // 1 = water, 2 = lava, 3 = both; anything else disables fill.
+    if (mode != 1 && mode != 2 && mode != 3) mode = 0;
     mLiquidFillMode.store(mode, std::memory_order_release);
 }
 bool PlacementState::fillLockBlock() const {
