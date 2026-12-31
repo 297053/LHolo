@@ -50,8 +50,6 @@ void setFillLockBlock(bool v) { detail::PlacementState::getInstance().setFillLoc
 bool getFillLockBlock() { return detail::PlacementState::getInstance().fillLockBlock(); }
 void setFillWithDestroy(bool v) {
     detail::PlacementState::getInstance().setFillWithDestroy(v);
-    if (detail::PlacementState::getInstance().liquidFillMode() != 0)
-        detail::PlacementState::getInstance().setRangeDestroyEnabled(v);
 }
 bool getFillWithDestroy() { return detail::PlacementState::getInstance().fillWithDestroy(); }
 void setRangePrecisePlace(bool precise) {
